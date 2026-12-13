@@ -5,6 +5,7 @@ export type GuestMsg =
   | { t: 'hello'; id: string; name: string }
   | { t: 'lock'; locked: boolean }
   | { t: 'pick'; characterId: string }
+  | { t: 'winner'; playerId: string | null }
   | { t: 'leave' }
   | { t: 'ping' };
 

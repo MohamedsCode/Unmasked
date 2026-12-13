@@ -167,9 +167,12 @@ export class RoomScreen {
         let state = '';
         if (!online) state = 'Offline';
         else if (room.phase === 'picking') state = p.locked ? 'Locked in' : 'Choosing';
+        const score = room.score[p.id] ?? 0;
         return `<span class="pl">${dot(online)}<span class="pl-name">${esc(p.name)}${
           p.id === v.meId ? ' <span class="muted">(you)</span>' : ''
-        }</span>${state ? `<span class="pl-state ${p.locked && online ? 'is-locked' : ''}">${state}</span>` : ''}</span>`;
+        }</span><span class="pl-score" title="Rounds won" aria-label="${score} ${score === 1 ? 'win' : 'wins'}">${score}</span>${
+          state ? `<span class="pl-state ${p.locked && online ? 'is-locked' : ''}">${state}</span>` : ''
+        }</span>`;
       })
       .join('');
   }
@@ -235,10 +238,24 @@ export class RoomScreen {
           </figcaption>
         </figure>`;
     };
+    const players = [room.host, room.guest].filter((p): p is Player => !!p);
+    const winnerPick = `
+      <div class="winner-pick" role="group" aria-label="Who guessed right?">
+        <span class="label">Who guessed right?</span>
+        <div class="winner-options">${players
+          .map((p) => {
+            const on = room.winner === p.id;
+            return `<button class="btn btn-sm ${on ? 'btn-primary' : ''}" data-act="winner" data-id="${esc(p.id)}" aria-pressed="${on}">${
+              on ? icons.check : ''
+            }${esc(p.name)}${p.id === v.meId ? ' (you)' : ''}</button>`;
+          })
+          .join('')}</div>
+      </div>`;
     return `
       <div class="reveal">
         ${reveal(me)}${reveal(opp)}
       </div>
+      ${winnerPick}
       ${isHost ? '<div class="reveal-actions"><button class="btn" data-act="back-to-lobby">Change categories</button><button class="btn btn-primary" data-act="play-again">Play again</button></div>' : ''}`;
   }
 
@@ -331,6 +348,9 @@ export class RoomScreen {
         break;
       case 'unlock':
         s.setLocked(false);
+        break;
+      case 'winner':
+        s.markWinner(btn.dataset.id!);
         break;
     }
     if (s.role !== 'host') return;

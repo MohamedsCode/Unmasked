@@ -718,6 +718,12 @@ input {
   font-weight: 600;
 }
 
+.pl-score {
+  font-weight: 800;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
 .pl-state {
   color: var(--muted);
 }
@@ -984,6 +990,21 @@ input {
   flex-direction: column;
   gap: 2px;
   margin-top: 14px;
+}
+
+.winner-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding-top: 16px;
+}
+
+.winner-options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
 }
 
 .reveal-actions {

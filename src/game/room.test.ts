@@ -9,6 +9,7 @@ import {
   setConnected,
   setLimit,
   setLocked,
+  setWinner,
   startPicking,
   startPlaying,
   startReveal,
@@ -132,6 +133,39 @@ describe('lobby settings', () => {
     const r = startPicking(joined(), BOARD);
     expect(toggleCategory(r, 'naruto').categoryIds).toEqual(['jjk']);
     expect(setLimit(r, 5).limit).toBe(50);
+  });
+});
+
+describe('score', () => {
+  const revealed = () => startReveal(playing());
+
+  it('gives the marked player a point, and moves or clears it on a second tap', () => {
+    let r = setWinner(revealed(), 'g');
+    expect(r).toMatchObject({ winner: 'g', score: { g: 1 } });
+    r = setWinner(r, 'h');
+    expect(r).toMatchObject({ winner: 'h', score: { g: 0, h: 1 } });
+    r = setWinner(r, 'h');
+    expect(r).toMatchObject({ winner: null, score: { g: 0, h: 0 } });
+  });
+
+  it('only counts during the reveal, and only for players in the room', () => {
+    expect(setWinner(playing(), 'h').score).toEqual({});
+    expect(setWinner(revealed(), 'stranger').score).toEqual({});
+  });
+
+  it('carries the score into the next round but not the round winner', () => {
+    const r = playAgain(setWinner(revealed(), 'h'), BOARD);
+    expect(r).toMatchObject({ winner: null, score: { h: 1 } });
+    expect(backToLobby(setWinner(startReveal(startPlaying(setLocked(setLocked(r, 'h', true), 'g', true))), 'g')).score).toEqual({ h: 1, g: 1 });
+  });
+
+  it('starts over when someone new takes the seat or the guest leaves', () => {
+    const scored = setWinner(revealed(), 'g');
+    expect(removeGuest(scored).score).toEqual({});
+    const res = joinGuest(setConnected(scored, 'g', false), 'x', 'New');
+    expect(res.ok && res.room.score).toEqual({});
+    const back = joinGuest(setConnected(scored, 'g', false), 'g', 'Guest');
+    expect(back.ok && back.room.score).toEqual({ g: 1 });
   });
 });
 

@@ -28,6 +28,10 @@ export interface Room {
   guest: Player | null;
   /** playerId -> character key, filled in only during the reveal phase. */
   reveal: Record<string, string>;
+  /** Rounds won per playerId, kept across rounds for as long as the same two people play. */
+  score: Record<string, number>;
+  /** Who guessed right this round (reveal phase only); null until someone marks it. */
+  winner: string | null;
 }
 
 /** New lobbies start with this many characters, however many categories are on. */
@@ -51,6 +55,8 @@ export function createRoom(code: string, hostId: string, hostName: string, categ
     host: player(hostId, hostName, true),
     guest: null,
     reveal: {},
+    score: {},
+    winner: null,
   };
 }
 
@@ -66,11 +72,22 @@ export function joinGuest(room: Room, id: string, name: string): JoinResult {
     return { ok: true, room: { ...room, guest: { ...g, name, connected: true } } };
   }
   if (g && g.connected) return { ok: false, reason: 'full' };
-  return { ok: true, room: { ...room, guest: player(id, name, true) } };
+  // Someone new takes the seat: a new match, so the score starts over.
+  return { ok: true, room: { ...room, guest: player(id, name, true), score: {}, winner: null } };
 }
 
 export function removeGuest(room: Room): Room {
-  return { ...room, guest: null, phase: 'lobby', round: room.round + 1, board: [], reveal: {}, host: { ...room.host, locked: false } };
+  return {
+    ...room,
+    guest: null,
+    phase: 'lobby',
+    round: room.round + 1,
+    board: [],
+    reveal: {},
+    score: {},
+    winner: null,
+    host: { ...room.host, locked: false },
+  };
 }
 
 export function setConnected(room: Room, id: string, connected: boolean): Room {
@@ -132,9 +149,24 @@ export function playAgain(room: Room, board: string[]): Room {
     round: room.round + 1,
     board,
     reveal: {},
+    winner: null,
     host: unlock(room.host),
     guest: room.guest && unlock(room.guest),
   };
+}
+
+/**
+ * Mark who guessed right this round (+1 to their score). Marking the same
+ * player again clears it; marking the other player moves the point over.
+ */
+export function setWinner(room: Room, playerId: string | null): Room {
+  if (room.phase !== 'reveal') return room;
+  if (playerId !== null && playerId !== room.host.id && playerId !== room.guest?.id) return room;
+  const score = { ...room.score };
+  if (room.winner) score[room.winner] = Math.max(0, (score[room.winner] ?? 0) - 1);
+  const winner = playerId === room.winner ? null : playerId;
+  if (winner) score[winner] = (score[winner] ?? 0) + 1;
+  return { ...room, score, winner };
 }
 
 /** After a reveal, return to the lobby (e.g. to switch category). */

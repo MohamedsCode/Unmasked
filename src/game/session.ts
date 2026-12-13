@@ -236,6 +236,9 @@ export class HostSession extends Session {
       case 'pick':
         this.commit(R.submitPick(this.room, guestId, String(msg.characterId)));
         break;
+      case 'winner':
+        this.commit(R.setWinner(this.room, msg.playerId === null ? null : String(msg.playerId)));
+        break;
       case 'leave':
         this.guestConn = null;
         conn.close();
@@ -287,6 +290,10 @@ export class HostSession extends Session {
 
   playAgain(): void {
     this.commit(R.playAgain(this.room, this.drawBoard()));
+  }
+
+  markWinner(playerId: string | null): void {
+    this.commit(R.setWinner(this.room, playerId));
   }
 
   backToLobby(): void {
@@ -391,6 +398,10 @@ export class GuestSession extends Session {
     this.net.send({ t: 'lock', locked });
   }
 
+  markWinner(playerId: string | null): void {
+    this.net.send({ t: 'winner', playerId });
+  }
+
   protected teardown(): void {
     this.net.send({ t: 'leave' });
     setTimeout(() => this.net.destroy(), 300);
@@ -408,6 +419,7 @@ export function resumeSession(ev: SessionEvents): AnySession | null {
 /** Rooms saved by the single-category version (before mix and match) carry `categoryId`. */
 function migrateRoom(room: Room): Room {
   const old = room as Room & { categoryId?: string };
+  if (!room.score) room = { ...room, score: {}, winner: null };
   if (Array.isArray(old.categoryIds)) return room;
   const categoryIds = [old.categoryId ?? categories[0].id];
   const board = old.phase === 'lobby' ? [] : buildBoard(getCategories(categoryIds), null);
