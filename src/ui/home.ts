@@ -15,7 +15,7 @@ export function renderHome(root: HTMLElement, h: HomeHandlers, error = ''): void
     <main class="home">
       <h1 class="wordmark">unmasked<span class="wordmark-dot">.</span></h1>
       <p class="tagline">Two players. One secret character each. Talk it out.</p>
-      <form class="home-form" novalidate>
+      <form class="home-form panel" novalidate>
         <label class="label" for="name">Your name</label>
         <input id="name" class="field" maxlength="20" autocomplete="nickname" spellcheck="false" required />
         <div class="home-actions" ${inviteCode ? 'hidden' : ''}>

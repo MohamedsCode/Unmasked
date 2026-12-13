@@ -3,6 +3,7 @@ import { allocate } from '../game/board';
 import type { Player, Room } from '../game/room';
 import { canStartPicking, canStartPlaying } from '../game/room';
 import type { AnySession, View } from '../game/session';
+import { icons } from './icons';
 import { esc, initials } from './util';
 
 /**
@@ -44,7 +45,7 @@ export class RoomScreen {
       <div class="center">
         <p class="eyebrow">Lobby ${esc(v.code)}</p>
         <p class="status-line">${v.link === 'connecting' ? 'Connecting…' : 'Reconnecting…'}</p>
-        <button class="link" data-act="leave">Cancel</button>
+        <button class="btn btn-sm btn-ghost" data-act="leave">Cancel</button>
       </div>`;
   }
 
@@ -55,7 +56,7 @@ export class RoomScreen {
         <span class="bar-mark">unmasked<span class="wordmark-dot">.</span></span>
         <span class="bar-code" title="Lobby code">${esc(room.code)}</span>
         <div class="bar-players">${this.players(v, room)}</div>
-        <button class="link bar-leave" data-act="leave">Leave</button>
+        <button class="btn btn-sm btn-ghost bar-leave" data-act="leave">${icons.leave}Leave</button>
       </header>
       ${this.linkWarning(v)}
       <section class="stage">${this.stage(v, room)}</section>`;
@@ -69,11 +70,15 @@ export class RoomScreen {
     const setup = isHost
       ? `<div class="lobby-block">
            <p class="label">Categories</p>
-           <div class="choices">${categories
-             .map(
-               (c) =>
-                 `<button class="choice" data-act="category" data-id="${esc(c.id)}" aria-pressed="${room.categoryIds.includes(c.id)}">${esc(c.name)}</button>`,
-             )
+           <div class="toggles">${categories
+             .map((c) => {
+               const on = room.categoryIds.includes(c.id);
+               return `<button class="toggle" data-act="category" data-id="${esc(c.id)}" role="checkbox" aria-checked="${on}">
+                 <span class="check">${on ? icons.check : ''}</span>
+                 <span class="toggle-name">${esc(c.name)}</span>
+                 <span class="toggle-count">${c.characters.length}</span>
+               </button>`;
+             })
              .join('')}</div>
          </div>
          <div class="lobby-block">
@@ -81,10 +86,10 @@ export class RoomScreen {
              <label class="label" for="limit">Characters</label>
              <span class="limit-value"><strong>${size}</strong> of ${total}</span>
            </div>
-           <input id="limit" class="range" type="range" min="${Math.min(MIN_BOARD, total)}" max="${total}" value="${size}" data-total="${total}" />
+           <input id="limit" class="range" type="range" min="${Math.min(MIN_BOARD, total)}" max="${total}" value="${size}" data-total="${total}" style="--pct: ${rangePct(size, Math.min(MIN_BOARD, total), total)}%" />
            <p class="hint limit-split">${esc(splitText(chosen, size))}</p>
          </div>`
-      : `<p class="muted">${esc(chosen.map((c) => c.name).join(', '))}</p><p class="hint">${size} characters</p>`;
+      : `<div class="lobby-block lobby-summary"><p class="label">Categories</p><p>${esc(chosen.map((c) => c.name).join(', '))}</p><p class="hint">${size} characters</p></div>`;
 
     const action = isHost
       ? `<button class="btn btn-primary btn-wide" data-act="start-picking" ${canStartPicking(room) ? '' : 'disabled'}>Start game</button>
@@ -94,16 +99,18 @@ export class RoomScreen {
 
     return `
       <div class="lobby">
-        <button class="link lobby-leave" data-act="leave">Leave</button>
+        <button class="btn btn-sm btn-ghost lobby-leave" data-act="leave">${icons.leave}Leave</button>
         <p class="label">Lobby code</p>
         <p class="lobby-code" aria-label="Lobby code ${room.code.split('').join(' ')}">${esc(room.code)}</p>
-        <button class="link" data-act="copy">Copy invite link</button>
+        <button class="btn btn-sm" data-act="copy">${icons.copy}<span>Copy invite link</span></button>
         ${this.linkWarning(v)}
-        <ul class="lobby-players">${this.lobbyPlayer(v, room.host)}${
-          room.guest ? this.lobbyPlayer(v, room.guest) : '<li class="lobby-empty">Open seat</li>'
-        }</ul>
-        ${setup}
-        <div class="lobby-action">${action}</div>
+        <section class="panel lobby-panel">
+          <ul class="lobby-players">${this.lobbyPlayer(v, room.host)}${
+            room.guest ? this.lobbyPlayer(v, room.guest) : '<li class="lobby-empty">Open seat</li>'
+          }</ul>
+          ${setup}
+          <div class="lobby-action">${action}</div>
+        </section>
       </div>`;
   }
 
@@ -253,6 +260,7 @@ export class RoomScreen {
     const value = Number(el.value);
     const room = this.session.view.room;
     if (!room) return;
+    el.style.setProperty('--pct', `${rangePct(value, Number(el.min), total)}%`);
     el.parentElement!.querySelector('.limit-value strong')!.textContent = String(value);
     el.parentElement!.querySelector('.limit-split')!.textContent = splitText(getCategories(room.categoryIds), value);
     if (commit) this.session.setLimit(value >= total ? null : value);
@@ -326,6 +334,8 @@ function portrait(c: Character, size: 'sm' | 'lg'): string {
 
 const MIN_BOARD = 4;
 
+const rangePct = (value: number, min: number, max: number) => (max > min ? ((value - min) / (max - min)) * 100 : 100);
+
 /** Characters that will be on the board: the limit, capped at what the categories hold. */
 function boardSize(room: Room, total: number): number {
   return Math.min(room.limit ?? total, total);
@@ -363,11 +373,12 @@ function prefetch(cats: Category[]): void {
 
 async function copyInvite(btn: HTMLElement, code: string): Promise<void> {
   const url = `${location.origin}${location.pathname}?join=${code}`;
+  const label = btn.querySelector('span') ?? btn;
   try {
     await navigator.clipboard.writeText(url);
-    btn.textContent = 'Copied';
+    label.textContent = 'Copied';
   } catch {
-    btn.textContent = url;
+    label.textContent = url;
   }
-  setTimeout(() => (btn.textContent = 'Copy invite link'), 1800);
+  setTimeout(() => (label.textContent = 'Copy invite link'), 1800);
 }
