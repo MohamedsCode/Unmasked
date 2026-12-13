@@ -26,6 +26,11 @@ export class RoomScreen {
     this.top = root.querySelector('.room-top')!;
     this.gridEl = root.querySelector('.grid')!;
     root.addEventListener('click', (e) => this.onClick(e));
+    let resizeFrame = 0;
+    addEventListener('resize', () => {
+      cancelAnimationFrame(resizeFrame);
+      resizeFrame = requestAnimationFrame(() => this.fitGrid());
+    });
     // Board size slider: preview while dragging, commit on release.
     root.addEventListener('input', (e) => this.onLimitInput(e, false));
     root.addEventListener('change', (e) => this.onLimitInput(e, true));
@@ -38,6 +43,37 @@ export class RoomScreen {
     if (room) setBackdrop(room.categoryIds);
     if (room?.phase === 'lobby') prefetch(getCategories(room.categoryIds));
     this.updateGrid(v, room);
+    this.fitGrid();
+  }
+
+  /**
+   * Size the cards so a board of up to FIT_MAX characters fits on screen with
+   * no scrolling: try column counts from "cards at their largest" upward until
+   * the grid's measured height fits the space below the top section.
+   */
+  private fitGrid(): void {
+    const grid = this.gridEl;
+    if (grid.hidden || this.cards.size === 0) return;
+    if (this.cards.size > FIT_MAX) {
+      grid.style.removeProperty('--cols');
+      grid.classList.remove('is-fit');
+      return;
+    }
+    grid.classList.add('is-fit');
+    const gap = parseFloat(getComputedStyle(grid).columnGap) || 0;
+    const width = grid.clientWidth;
+    const avail = innerHeight - (grid.getBoundingClientRect().top + scrollY) - FIT_BOTTOM_PAD;
+    let cols = Math.max(2, Math.ceil((width + gap) / (FIT_MAX_CARD + gap)));
+    const apply = (c: number) => {
+      grid.style.setProperty('--cols', String(c));
+      // Names are unreadable on very small cards: drop them and give the faces the room.
+      grid.classList.toggle('is-compact', (width - gap * (c - 1)) / c < COMPACT_CARD);
+    };
+    for (; cols < FIT_MAX_COLS; cols++) {
+      apply(cols);
+      if (grid.offsetHeight <= avail) break;
+    }
+    apply(cols);
   }
 
   // ---------- top section ----------
@@ -248,6 +284,7 @@ export class RoomScreen {
       const el = document.createElement('button');
       el.className = 'card';
       el.dataset.id = c.key;
+      el.title = c.name;
       el.innerHTML = `${portraitInner(c)}<span class="card-name">${esc(c.name)}</span>`;
       this.cards.set(c.key, el);
       frag.append(el);
@@ -265,7 +302,7 @@ export class RoomScreen {
     el.style.setProperty('--pct', `${rangePct(value, Number(el.min), total)}%`);
     el.parentElement!.querySelector('.limit-value strong')!.textContent = String(value);
     el.parentElement!.querySelector('.limit-split')!.textContent = splitText(getCategories(room.categoryIds), value);
-    if (commit) this.session.setLimit(value >= total ? null : value);
+    if (commit) this.session.setLimit(value);
   }
 
   // ---------- input ----------
@@ -335,6 +372,13 @@ function portrait(c: Character, size: 'sm' | 'lg'): string {
 }
 
 const MIN_BOARD = 4;
+
+/** Boards up to this size are fitted to the screen; bigger ones scroll. */
+const FIT_MAX = 50;
+const FIT_MAX_CARD = 150;
+const FIT_MAX_COLS = 30;
+const COMPACT_CARD = 56;
+const FIT_BOTTOM_PAD = 0; // the grid's own padding-bottom is part of its measured height
 
 const rangePct = (value: number, min: number, max: number) => (max > min ? ((value - min) / (max - min)) * 100 : 100);
 

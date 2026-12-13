@@ -116,6 +116,11 @@ describe('lobby settings', () => {
     expect(r.categoryIds).toEqual(['naruto']);
   });
 
+  it('starts every lobby at 50 characters', () => {
+    expect(base().limit).toBe(50);
+    expect(toggleCategory(base(), 'naruto').limit).toBe(50);
+  });
+
   it('stores the board size and the drawn board', () => {
     const r = setLimit(joined(), 20);
     expect(r.limit).toBe(20);
@@ -126,7 +131,7 @@ describe('lobby settings', () => {
   it('locks settings once the game starts', () => {
     const r = startPicking(joined(), BOARD);
     expect(toggleCategory(r, 'naruto').categoryIds).toEqual(['jjk']);
-    expect(setLimit(r, 5).limit).toBeNull();
+    expect(setLimit(r, 5).limit).toBe(50);
   });
 });
 

@@ -411,5 +411,5 @@ function migrateRoom(room: Room): Room {
   if (Array.isArray(old.categoryIds)) return room;
   const categoryIds = [old.categoryId ?? categories[0].id];
   const board = old.phase === 'lobby' ? [] : buildBoard(getCategories(categoryIds), null);
-  return { ...room, categoryIds, limit: null, board };
+  return { ...room, categoryIds, limit: R.DEFAULT_LIMIT, board };
 }

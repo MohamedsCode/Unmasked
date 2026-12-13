@@ -17,7 +17,7 @@ export interface Room {
   code: string;
   /** Categories in play (at least one). */
   categoryIds: string[];
-  /** Total characters on the board, spread evenly over the categories. null = all. */
+  /** Total characters on the board, spread evenly over the categories (capped at what they hold). null = all. */
   limit: number | null;
   /** Character keys ("jjk:gojo") on this round's board. Chosen by the host when picking starts. */
   board: string[];
@@ -30,6 +30,9 @@ export interface Room {
   reveal: Record<string, string>;
 }
 
+/** New lobbies start with this many characters, however many categories are on. */
+export const DEFAULT_LIMIT = 50;
+
 const player = (id: string, name: string, connected: boolean): Player => ({
   id,
   name,
@@ -41,7 +44,7 @@ export function createRoom(code: string, hostId: string, hostName: string, categ
   return {
     code,
     categoryIds,
-    limit: null,
+    limit: DEFAULT_LIMIT,
     board: [],
     phase: 'lobby',
     round: 1,
