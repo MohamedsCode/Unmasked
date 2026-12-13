@@ -8,6 +8,7 @@ import type { GuestMsg, HostMsg } from '../game/protocol';
  */
 
 const peerIdFor = (code: string) => `unmasked-v1-${code.toLowerCase()}`;
+const DIAL_TIMEOUT_MS = 5000;
 const RETRYABLE = new Set(['network', 'server-error', 'socket-error', 'socket-closed', 'disconnected']);
 
 export interface HostLinkEvents {
@@ -133,6 +134,16 @@ export class GuestLink {
     };
     conn.on('close', onClose);
     conn.on('error', onClose);
+    // A dial can hang forever without opening or failing, e.g. when the host
+    // refreshes mid-handshake and our offer went to its old, dead tab. Give up
+    // on it and take the normal reconnect path.
+    const timer = window.setTimeout(() => {
+      if (conn !== this.conn || conn.open) return;
+      this.conn = null;
+      conn.close();
+      this.ev.closed();
+    }, DIAL_TIMEOUT_MS);
+    conn.on('open', () => clearTimeout(timer));
   }
 
   send(msg: GuestMsg): void {
