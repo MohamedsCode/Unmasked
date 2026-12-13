@@ -317,6 +317,82 @@ input {
   border-bottom-color: var(--accent);
 }
 
+.lobby-block + .lobby-block {
+  margin-top: 28px;
+}
+
+.limit-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.limit-value {
+  color: var(--muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.limit-value strong {
+  color: var(--fg);
+  font-size: 20px;
+}
+
+.limit-split {
+  margin-top: 4px;
+}
+
+.range {
+  width: 100%;
+  height: 28px;
+  margin: 8px 0 0;
+  background: transparent;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+.range::-webkit-slider-runnable-track {
+  height: 2px;
+  background: var(--line-strong);
+}
+
+.range::-moz-range-track {
+  height: 2px;
+  background: var(--line-strong);
+}
+
+.range::-moz-range-progress {
+  height: 2px;
+  background: var(--accent);
+}
+
+.range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -8px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.range:focus-visible {
+  outline: none;
+}
+
+.range:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--fg);
+}
+
 .lobby-action {
   display: flex;
   flex-direction: column;
@@ -490,6 +566,15 @@ input {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
   gap: 20px 12px;
+}
+
+.grid-group {
+  grid-column: 1 / -1;
+  margin: 12px 0 -8px;
+}
+
+.grid-group:first-child {
+  margin-top: 0;
 }
 
 .card {

@@ -22,7 +22,7 @@ Import the repo in Vercel. It detects Vite automatically (build: `npm run build`
 1. Create `src/categories/<name>.ts` exporting a `Category`. Use `jjk.ts` as the template.
 2. Add it to the `categories` array in `src/categories/index.ts`.
 
-Once there is more than one category, the host gets a picker in the lobby. Character and category `id`s are sent between players, so don't rename them after release.
+In the lobby the host can turn any mix of categories on and set how many characters are on the board. The total is split evenly across the chosen categories (see `src/game/board.ts`), and a fresh random board is drawn every round. Character and category `id`s are sent between players, so don't rename them after release.
 
 Current categories: Jujutsu Kaisen (50), Chainsaw Man (30), Naruto (50), Overwatch (all 55 heroes), Deadlock (all 44 heroes).
 

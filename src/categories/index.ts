@@ -1,4 +1,4 @@
-import type { Category } from './types';
+import type { Category, Character } from './types';
 import { chainsawMan } from './chainsaw-man';
 import { deadlock } from './deadlock';
 import { jjk } from './jjk';
@@ -11,8 +11,25 @@ import { overwatch } from './overwatch';
  */
 export const categories: Category[] = [jjk, chainsawMan, naruto, overwatch, deadlock];
 
-export function getCategory(id: string): Category {
-  return categories.find((c) => c.id === id) ?? categories[0];
+/** Known categories among `ids`, in the canonical order above. */
+export function getCategories(ids: readonly string[]): Category[] {
+  return categories.filter((c) => ids.includes(c.id));
 }
+
+/** A character's id across all categories, e.g. "jjk:gojo". Sent over the wire. */
+export const characterKey = (cat: Category, ch: Character) => `${cat.id}:${ch.id}`;
+
+export interface BoardCharacter extends Character {
+  key: string;
+  category: Category;
+}
+
+const byKey = new Map<string, BoardCharacter>(
+  categories.flatMap((cat) =>
+    cat.characters.map((ch): [string, BoardCharacter] => [characterKey(cat, ch), { ...ch, key: characterKey(cat, ch), category: cat }]),
+  ),
+);
+
+export const lookupCharacter = (key: string | null | undefined) => (key ? byKey.get(key) : undefined);
 
 export type { Category, Character } from './types';

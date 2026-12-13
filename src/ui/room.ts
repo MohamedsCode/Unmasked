@@ -1,4 +1,5 @@
-import { categories, getCategory, type Category, type Character } from '../categories';
+import { categories, getCategories, lookupCharacter, type Category, type Character } from '../categories';
+import { allocate } from '../game/board';
 import type { Player, Room } from '../game/room';
 import { canStartPicking, canStartPlaying } from '../game/room';
 import type { AnySession, View } from '../game/session';
@@ -6,7 +7,7 @@ import { esc, initials } from './util';
 
 /**
  * The room screen. The top section is re-rendered from the view on every
- * change; the character grid is built once per category and only has its
+ * change; the character grid is built once per board (round) and only has its
  * state classes toggled, so images never reload or flicker.
  */
 export class RoomScreen {
@@ -23,13 +24,16 @@ export class RoomScreen {
     this.top = root.querySelector('.room-top')!;
     this.gridEl = root.querySelector('.grid')!;
     root.addEventListener('click', (e) => this.onClick(e));
+    // Board size slider: preview while dragging, commit on release.
+    root.addEventListener('input', (e) => this.onLimitInput(e, false));
+    root.addEventListener('change', (e) => this.onLimitInput(e, true));
   }
 
   update(): void {
     const v = this.session.view;
     const room = v.room;
     this.top.innerHTML = room ? this.renderTop(v, room) : this.renderWaiting(v);
-    if (room?.phase === 'lobby') prefetch(getCategory(room.categoryId));
+    if (room?.phase === 'lobby') prefetch(getCategories(room.categoryIds));
     this.updateGrid(v, room);
   }
 
@@ -46,7 +50,6 @@ export class RoomScreen {
 
   private renderTop(v: View, room: Room): string {
     if (room.phase === 'lobby') return this.renderLobby(v, room);
-    const cat = getCategory(room.categoryId);
     return `
       <header class="bar">
         <span class="bar-mark">unmasked<span class="wordmark-dot">.</span></span>
@@ -55,23 +58,33 @@ export class RoomScreen {
         <button class="link bar-leave" data-act="leave">Leave</button>
       </header>
       ${this.linkWarning(v)}
-      <section class="stage">${this.stage(v, room, cat)}</section>`;
+      <section class="stage">${this.stage(v, room)}</section>`;
   }
 
   private renderLobby(v: View, room: Room): string {
     const isHost = v.role === 'host';
-    const catChoice =
-      isHost && categories.length > 1
-        ? `<div class="lobby-block">
-             <p class="label">Characters</p>
-             <div class="choices">${categories
-               .map(
-                 (c) =>
-                   `<button class="choice" data-act="category" data-id="${esc(c.id)}" aria-pressed="${c.id === room.categoryId}">${esc(c.name)}</button>`,
-               )
-               .join('')}</div>
-           </div>`
-        : `<p class="muted">${esc(getCategory(room.categoryId).name)}</p>`;
+    const chosen = getCategories(room.categoryIds);
+    const total = chosen.reduce((n, c) => n + c.characters.length, 0);
+    const size = boardSize(room, total);
+    const setup = isHost
+      ? `<div class="lobby-block">
+           <p class="label">Categories</p>
+           <div class="choices">${categories
+             .map(
+               (c) =>
+                 `<button class="choice" data-act="category" data-id="${esc(c.id)}" aria-pressed="${room.categoryIds.includes(c.id)}">${esc(c.name)}</button>`,
+             )
+             .join('')}</div>
+         </div>
+         <div class="lobby-block">
+           <div class="limit-head">
+             <label class="label" for="limit">Characters</label>
+             <span class="limit-value"><strong>${size}</strong> of ${total}</span>
+           </div>
+           <input id="limit" class="range" type="range" min="${Math.min(MIN_BOARD, total)}" max="${total}" value="${size}" data-total="${total}" />
+           <p class="hint limit-split">${esc(splitText(chosen, size))}</p>
+         </div>`
+      : `<p class="muted">${esc(chosen.map((c) => c.name).join(', '))}</p><p class="hint">${size} characters</p>`;
 
     const action = isHost
       ? `<button class="btn btn-primary btn-wide" data-act="start-picking" ${canStartPicking(room) ? '' : 'disabled'}>Start game</button>
@@ -89,7 +102,7 @@ export class RoomScreen {
         <ul class="lobby-players">${this.lobbyPlayer(v, room.host)}${
           room.guest ? this.lobbyPlayer(v, room.guest) : '<li class="lobby-empty">Open seat</li>'
         }</ul>
-        ${catChoice}
+        ${setup}
         <div class="lobby-action">${action}</div>
       </div>`;
   }
@@ -125,11 +138,11 @@ export class RoomScreen {
     return `<p class="warn" role="status">${v.link === 'connecting' ? 'Connecting…' : 'Connection lost. Reconnecting…'}</p>`;
   }
 
-  private stage(v: View, room: Room, cat: Category): string {
+  private stage(v: View, room: Room): string {
     const isHost = v.role === 'host';
     const me = room.host.id === v.meId ? room.host : room.guest;
     const opp = room.host.id === v.meId ? room.guest : room.host;
-    const pick = v.pick ? cat.characters.find((c) => c.id === v.pick) : undefined;
+    const pick = lookupCharacter(v.pick);
 
     if (room.phase === 'picking') {
       const locked = !!me?.locked;
@@ -151,7 +164,7 @@ export class RoomScreen {
     }
 
     if (room.phase === 'playing') {
-      const left = cat.characters.length - v.eliminated.size;
+      const left = room.board.length - v.eliminated.size;
       return `
         <div class="stage-row">
           ${pick ? portrait(pick, 'sm') : ''}
@@ -159,7 +172,7 @@ export class RoomScreen {
             <p class="eyebrow">Your character</p>
             <p class="stage-name">${esc(pick?.name ?? 'None picked')}</p>
           </div>
-          <p class="count"><strong>${left}</strong> of ${cat.characters.length} left</p>
+          <p class="count"><strong>${left}</strong> of ${room.board.length} left</p>
           ${isHost ? '<div class="stage-actions"><button class="btn btn-primary" data-act="reveal">Reveal</button></div>' : ''}
         </div>`;
     }
@@ -167,7 +180,7 @@ export class RoomScreen {
     // reveal
     const reveal = (p: Player | null) => {
       if (!p) return '';
-      const c = cat.characters.find((x) => x.id === room.reveal[p.id]);
+      const c = lookupCharacter(room.reveal[p.id]);
       return `
         <figure class="reveal-card">
           ${c ? portrait(c, 'lg') : '<div class="portrait portrait-lg portrait-wait"></div>'}
@@ -181,7 +194,7 @@ export class RoomScreen {
       <div class="reveal">
         ${reveal(me)}${reveal(opp)}
       </div>
-      ${isHost ? '<div class="reveal-actions"><button class="btn" data-act="back-to-lobby">Change category</button><button class="btn btn-primary" data-act="play-again">Play again</button></div>' : ''}`;
+      ${isHost ? '<div class="reveal-actions"><button class="btn" data-act="back-to-lobby">Change categories</button><button class="btn btn-primary" data-act="play-again">Play again</button></div>' : ''}`;
   }
 
   // ---------- grid ----------
@@ -191,8 +204,8 @@ export class RoomScreen {
     this.gridEl.hidden = !show;
     if (!show || !room) return;
 
-    const cat = getCategory(room.categoryId);
-    if (this.gridFor !== cat.id) this.buildGrid(cat);
+    const boardKey = room.board.join('|');
+    if (this.gridFor !== boardKey) this.buildGrid(room.board, boardKey);
 
     const me = room.host.id === v.meId ? room.host : room.guest;
     const picking = room.phase === 'picking';
@@ -208,19 +221,41 @@ export class RoomScreen {
     }
   }
 
-  private buildGrid(cat: Category): void {
-    this.gridFor = cat.id;
+  private buildGrid(board: string[], boardKey: string): void {
+    this.gridFor = boardKey;
     this.cards.clear();
+    const chars = board.map(lookupCharacter).filter((c) => !!c);
+    const mixed = new Set(chars.map((c) => c.category.id)).size > 1;
     const frag = document.createDocumentFragment();
-    for (const c of cat.characters) {
+    let lastCat = '';
+    for (const c of chars) {
+      if (mixed && c.category.id !== lastCat) {
+        lastCat = c.category.id;
+        const head = document.createElement('p');
+        head.className = 'grid-group label';
+        head.textContent = c.category.name;
+        frag.append(head);
+      }
       const el = document.createElement('button');
       el.className = 'card';
-      el.dataset.id = c.id;
+      el.dataset.id = c.key;
       el.innerHTML = `${portraitInner(c)}<span class="card-name">${esc(c.name)}</span>`;
-      this.cards.set(c.id, el);
+      this.cards.set(c.key, el);
       frag.append(el);
     }
     this.gridEl.replaceChildren(frag);
+  }
+
+  private onLimitInput(e: Event, commit: boolean): void {
+    const el = e.target as HTMLInputElement;
+    if (el.id !== 'limit' || this.session.role !== 'host') return;
+    const total = Number(el.dataset.total);
+    const value = Number(el.value);
+    const room = this.session.view.room;
+    if (!room) return;
+    el.parentElement!.querySelector('.limit-value strong')!.textContent = String(value);
+    el.parentElement!.querySelector('.limit-split')!.textContent = splitText(getCategories(room.categoryIds), value);
+    if (commit) this.session.setLimit(value >= total ? null : value);
   }
 
   // ---------- input ----------
@@ -254,7 +289,7 @@ export class RoomScreen {
     if (s.role !== 'host') return;
     switch (btn.dataset.act) {
       case 'category':
-        s.setCategory(btn.dataset.id!);
+        s.toggleCategory(btn.dataset.id!);
         break;
       case 'start-picking':
         s.startPicking();
@@ -289,14 +324,32 @@ function portrait(c: Character, size: 'sm' | 'lg'): string {
   return portraitInner(c).replace('class="portrait"', `class="portrait portrait-${size}"`);
 }
 
+const MIN_BOARD = 4;
+
+/** Characters that will be on the board: the limit, capped at what the categories hold. */
+function boardSize(room: Room, total: number): number {
+  return Math.min(room.limit ?? total, total);
+}
+
+/** How a board of `size` splits across categories, e.g. "15 from each category". */
+function splitText(cats: Category[], size: number): string {
+  if (cats.length < 2) return size === cats[0]?.characters.length ? 'Every character' : `${size} picked at random`;
+  const counts = allocate(cats.map((c) => c.characters.length), size);
+  if (counts.every((n) => n === counts[0])) return `${counts[0]} from each category, picked at random`;
+  return cats.map((c, i) => `${c.name} ${counts[i]}`).join(' · ');
+}
+
 const prefetched = new Set<string>();
+const PREFETCH_CAP = 120;
 
 /** Warm the image cache while players wait in the lobby, so the grid appears instantly. */
-function prefetch(cat: Category): void {
-  if (prefetched.has(cat.id)) return;
-  prefetched.add(cat.id);
+function prefetch(cats: Category[]): void {
+  const todo = cats.filter((c) => !prefetched.has(c.id));
+  // Big mixes are mostly trimmed by the board size limit; don't download hundreds of images.
+  if (!todo.length || todo.reduce((n, c) => n + c.characters.length, 0) > PREFETCH_CAP) return;
+  for (const c of todo) prefetched.add(c.id);
   const run = () => {
-    for (const c of cat.characters) {
+    for (const c of todo.flatMap((cat) => cat.characters)) {
       if (!c.image) continue;
       const img = new Image();
       img.referrerPolicy = 'no-referrer';

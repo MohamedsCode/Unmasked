@@ -7,16 +7,19 @@ import {
   playAgain,
   removeGuest,
   setConnected,
+  setLimit,
   setLocked,
   startPicking,
   startPlaying,
   startReveal,
   submitPick,
+  toggleCategory,
   type Room,
 } from './room';
 import { normalizeCode } from './protocol';
 
-const base = () => createRoom('ABCD', 'h', 'Host', 'jjk');
+const BOARD = ['jjk:gojo', 'jjk:sukuna', 'jjk:panda'];
+const base = () => createRoom('ABCD', 'h', 'Host', ['jjk']);
 
 function joined(): Room {
   const r = joinGuest(base(), 'g', 'Guest');
@@ -25,7 +28,7 @@ function joined(): Room {
 }
 
 function playing(): Room {
-  let r = startPicking(joined());
+  let r = startPicking(joined(), BOARD);
   r = setLocked(r, 'h', true);
   r = setLocked(r, 'g', true);
   return startPlaying(r);
@@ -37,7 +40,7 @@ describe('joining', () => {
   });
 
   it('lets the same guest rejoin after a refresh, keeping their lock', () => {
-    let r = setLocked(startPicking(joined()), 'g', true);
+    let r = setLocked(startPicking(joined(), BOARD), 'g', true);
     r = setConnected(r, 'g', false);
     const res = joinGuest(r, 'g', 'Guest');
     expect(res.ok && res.room.guest).toMatchObject({ connected: true, locked: true });
@@ -62,12 +65,12 @@ describe('joining', () => {
 
 describe('phases', () => {
   it('cannot start without a connected guest', () => {
-    expect(startPicking(base()).phase).toBe('lobby');
-    expect(startPicking(setConnected(joined(), 'g', false)).phase).toBe('lobby');
+    expect(startPicking(base(), BOARD).phase).toBe('lobby');
+    expect(startPicking(setConnected(joined(), 'g', false), BOARD).phase).toBe('lobby');
   });
 
   it('needs both players locked to start playing', () => {
-    let r = startPicking(joined());
+    let r = startPicking(joined(), BOARD);
     r = setLocked(r, 'h', true);
     expect(canStartPlaying(r)).toBe(false);
     expect(startPlaying(r).phase).toBe('picking');
@@ -89,8 +92,8 @@ describe('phases', () => {
   });
 
   it('play again returns to picking with a new round', () => {
-    const r = playAgain(submitPick(startReveal(playing()), 'h', 'gojo'));
-    expect(r).toMatchObject({ phase: 'picking', round: 2, reveal: {} });
+    const r = playAgain(submitPick(startReveal(playing()), 'h', 'gojo'), ['jjk:yuta']);
+    expect(r).toMatchObject({ phase: 'picking', round: 2, reveal: {}, board: ['jjk:yuta'] });
     expect(r.host.locked).toBe(false);
     expect(r.guest?.locked).toBe(false);
   });
@@ -99,9 +102,31 @@ describe('phases', () => {
 describe('back to lobby', () => {
   it('returns to lobby with a fresh round so the category can change', () => {
     const r = backToLobby(startReveal(playing()));
-    expect(r).toMatchObject({ phase: 'lobby', round: 2, reveal: {} });
+    expect(r).toMatchObject({ phase: 'lobby', round: 2, reveal: {}, board: [] });
     expect(r.host.locked).toBe(false);
     expect(backToLobby(playing()).phase).toBe('playing');
+  });
+});
+
+describe('lobby settings', () => {
+  it('toggles categories but never removes the last one', () => {
+    let r = toggleCategory(base(), 'naruto');
+    expect(r.categoryIds).toEqual(['jjk', 'naruto']);
+    r = toggleCategory(toggleCategory(r, 'jjk'), 'naruto');
+    expect(r.categoryIds).toEqual(['naruto']);
+  });
+
+  it('stores the board size and the drawn board', () => {
+    const r = setLimit(joined(), 20);
+    expect(r.limit).toBe(20);
+    expect(startPicking(r, BOARD).board).toEqual(BOARD);
+    expect(startPicking(r, []).phase).toBe('lobby');
+  });
+
+  it('locks settings once the game starts', () => {
+    const r = startPicking(joined(), BOARD);
+    expect(toggleCategory(r, 'naruto').categoryIds).toEqual(['jjk']);
+    expect(setLimit(r, 5).limit).toBeNull();
   });
 });
 

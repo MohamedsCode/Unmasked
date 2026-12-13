@@ -1,5 +1,6 @@
 import type { DataConnection } from 'peerjs';
-import { categories } from '../categories';
+import { categories, getCategories } from '../categories';
+import { buildBoard } from './board';
 import { GuestLink, HostLink } from '../net/links';
 import { randomCode, randomId, type GuestMsg, type HostMsg } from './protocol';
 import * as R from './room';
@@ -145,12 +146,13 @@ export class HostSession extends Session {
   static create(name: string, ev: SessionEvents): HostSession {
     const code = randomCode();
     const meId = randomId();
-    const room = R.createRoom(code, meId, name, categories[0].id);
+    const room = R.createRoom(code, meId, name, [categories[0].id]);
     return new HostSession({ role: 'host', code, meId, name, room, pick: null, eliminated: [], round: room.round }, ev, true);
   }
 
   static resume(saved: Saved, ev: SessionEvents): HostSession {
     // The guest has to reconnect to us, so they start out offline.
+    if (saved.room) saved.room = migrateRoom(saved.room);
     if (saved.room?.guest) saved.room = R.setConnected(saved.room, saved.room.guest.id, false);
     return new HostSession(saved, ev, false);
   }
@@ -252,12 +254,20 @@ export class HostSession extends Session {
     if (g?.connected) this.commit(R.setConnected(this.room, g.id, false));
   }
 
-  setCategory(id: string): void {
-    this.commit(R.setCategory(this.room, id));
+  toggleCategory(id: string): void {
+    this.commit(R.toggleCategory(this.room, id));
+  }
+
+  setLimit(limit: number | null): void {
+    this.commit(R.setLimit(this.room, limit));
+  }
+
+  private drawBoard(): string[] {
+    return buildBoard(getCategories(this.room.categoryIds), this.room.limit);
   }
 
   startPicking(): void {
-    this.commit(R.startPicking(this.room));
+    this.commit(R.startPicking(this.room, this.drawBoard()));
   }
 
   setLocked(locked: boolean): void {
@@ -276,7 +286,7 @@ export class HostSession extends Session {
   }
 
   playAgain(): void {
-    this.commit(R.playAgain(this.room));
+    this.commit(R.playAgain(this.room, this.drawBoard()));
   }
 
   backToLobby(): void {
@@ -393,4 +403,13 @@ export function resumeSession(ev: SessionEvents): AnySession | null {
   const saved = loadSaved();
   if (!saved) return null;
   return saved.role === 'host' ? HostSession.resume(saved, ev) : GuestSession.resume(saved, ev);
+}
+
+/** Rooms saved by the single-category version (before mix and match) carry `categoryId`. */
+function migrateRoom(room: Room): Room {
+  const old = room as Room & { categoryId?: string };
+  if (Array.isArray(old.categoryIds)) return room;
+  const categoryIds = [old.categoryId ?? categories[0].id];
+  const board = old.phase === 'lobby' ? [] : buildBoard(getCategories(categoryIds), null);
+  return { ...room, categoryIds, limit: null, board };
 }

@@ -15,13 +15,18 @@ export interface Player {
 
 export interface Room {
   code: string;
-  categoryId: string;
+  /** Categories in play (at least one). */
+  categoryIds: string[];
+  /** Total characters on the board, spread evenly over the categories. null = all. */
+  limit: number | null;
+  /** Character keys ("jjk:gojo") on this round's board. Chosen by the host when picking starts. */
+  board: string[];
   phase: Phase;
   /** Bumped on every new round so clients can drop stale picks and boards. */
   round: number;
   host: Player;
   guest: Player | null;
-  /** playerId -> characterId, filled in only during the reveal phase. */
+  /** playerId -> character key, filled in only during the reveal phase. */
   reveal: Record<string, string>;
 }
 
@@ -32,10 +37,12 @@ const player = (id: string, name: string, connected: boolean): Player => ({
   connected,
 });
 
-export function createRoom(code: string, hostId: string, hostName: string, categoryId: string): Room {
+export function createRoom(code: string, hostId: string, hostName: string, categoryIds: string[]): Room {
   return {
     code,
-    categoryId,
+    categoryIds,
+    limit: null,
+    board: [],
     phase: 'lobby',
     round: 1,
     host: player(hostId, hostName, true),
@@ -60,16 +67,25 @@ export function joinGuest(room: Room, id: string, name: string): JoinResult {
 }
 
 export function removeGuest(room: Room): Room {
-  return { ...room, guest: null, phase: 'lobby', round: room.round + 1, reveal: {}, host: { ...room.host, locked: false } };
+  return { ...room, guest: null, phase: 'lobby', round: room.round + 1, board: [], reveal: {}, host: { ...room.host, locked: false } };
 }
 
 export function setConnected(room: Room, id: string, connected: boolean): Room {
   return mapPlayer(room, id, (p) => ({ ...p, connected }));
 }
 
-export function setCategory(room: Room, categoryId: string): Room {
+/** Turn a category on or off. The last remaining category cannot be turned off. */
+export function toggleCategory(room: Room, categoryId: string): Room {
   if (room.phase !== 'lobby') return room;
-  return { ...room, categoryId };
+  const on = room.categoryIds.includes(categoryId);
+  if (on && room.categoryIds.length === 1) return room;
+  const categoryIds = on ? room.categoryIds.filter((id) => id !== categoryId) : [...room.categoryIds, categoryId];
+  return { ...room, categoryIds };
+}
+
+export function setLimit(room: Room, limit: number | null): Room {
+  if (room.phase !== 'lobby') return room;
+  return { ...room, limit: limit === null ? null : Math.max(1, Math.floor(limit)) };
 }
 
 export function setLocked(room: Room, id: string, locked: boolean): Room {
@@ -82,9 +98,9 @@ export const canStartPicking = (room: Room) => room.phase === 'lobby' && !!room.
 export const canStartPlaying = (room: Room) =>
   room.phase === 'picking' && room.host.locked && !!room.guest?.locked;
 
-export function startPicking(room: Room): Room {
-  if (!canStartPicking(room)) return room;
-  return { ...room, phase: 'picking' };
+export function startPicking(room: Room, board: string[]): Room {
+  if (!canStartPicking(room) || board.length === 0) return room;
+  return { ...room, phase: 'picking', board };
 }
 
 export function startPlaying(room: Room): Room {
@@ -103,13 +119,15 @@ export function submitPick(room: Room, id: string, characterId: string): Room {
   return { ...room, reveal: { ...room.reveal, [id]: characterId } };
 }
 
-export function playAgain(room: Room): Room {
-  if (room.phase !== 'reveal') return room;
+/** New round with a freshly drawn board. */
+export function playAgain(room: Room, board: string[]): Room {
+  if (room.phase !== 'reveal' || board.length === 0) return room;
   const unlock = (p: Player): Player => ({ ...p, locked: false });
   return {
     ...room,
     phase: 'picking',
     round: room.round + 1,
+    board,
     reveal: {},
     host: unlock(room.host),
     guest: room.guest && unlock(room.guest),
@@ -119,7 +137,7 @@ export function playAgain(room: Room): Room {
 /** After a reveal, return to the lobby (e.g. to switch category). */
 export function backToLobby(room: Room): Room {
   if (room.phase !== 'reveal') return room;
-  return { ...playAgain(room), phase: 'lobby' };
+  return { ...playAgain(room, room.board), phase: 'lobby', board: [] };
 }
 
 function mapPlayer(room: Room, id: string, fn: (p: Player) => Player): Room {
