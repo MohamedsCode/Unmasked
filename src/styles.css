@@ -48,11 +48,7 @@ html {
 body {
   margin: 0;
   min-height: 100dvh;
-  /* a soft overhead light so the page isn't a flat void */
-  background:
-    radial-gradient(1100px 520px at 50% -140px, rgba(255, 255, 255, 0.055), transparent 70%),
-    var(--bg);
-  background-attachment: fixed;
+  background: var(--bg);
   color: var(--fg);
   font: 400 16px/1.5 var(--font);
   -webkit-font-smoothing: antialiased;
@@ -98,6 +94,68 @@ input {
   color: var(--accent);
 }
 
+/* ---------- ambient backdrop ---------- */
+
+#app {
+  position: relative;
+  z-index: 1;
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* blurred character-art collage: a tiny canvas stretched past the viewport edges */
+.backdrop-art {
+  position: absolute;
+  top: -8%;
+  left: -8%;
+  width: 116%;
+  height: 116%;
+  opacity: 0;
+  filter: saturate(1.5);
+  transition: opacity 1400ms var(--ease);
+  animation: drift 70s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.backdrop-art.is-in {
+  opacity: 0.85;
+}
+
+/* keeps the centre readable and darkens the edges (vignette) */
+.backdrop-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    radial-gradient(ellipse 75% 65% at 50% 40%, rgba(11, 11, 13, 0.25), rgba(11, 11, 13, 0.62) 70%, rgba(11, 11, 13, 0.9)),
+    linear-gradient(180deg, rgba(11, 11, 13, 0), rgba(11, 11, 13, 0.35));
+}
+
+/* fine film grain over everything behind the content */
+.backdrop-grain {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  opacity: 0.09;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+}
+
+@keyframes drift {
+  from {
+    transform: scale(1.05) translate3d(-1.5%, -1%, 0);
+  }
+  to {
+    transform: scale(1.12) translate3d(1.5%, 1.5%, 0);
+  }
+}
+
 /* ---------- surfaces ---------- */
 
 .panel {
@@ -105,7 +163,7 @@ input {
   padding: 24px;
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
-  background: linear-gradient(180deg, var(--panel), var(--panel-2));
+  background: linear-gradient(180deg, rgba(21, 21, 24, 0.86), rgba(18, 18, 21, 0.9));
   box-shadow: var(--hl), var(--shadow-lg);
 }
 
@@ -293,7 +351,7 @@ input {
 
 .tagline {
   margin: 16px 0 36px;
-  color: var(--muted);
+  color: var(--fg-2);
 }
 
 .home-form {
@@ -694,7 +752,7 @@ input {
   padding: 12px 16px;
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
-  background: linear-gradient(180deg, var(--panel), var(--panel-2));
+  background: linear-gradient(180deg, rgba(21, 21, 24, 0.86), rgba(18, 18, 21, 0.9));
   box-shadow: var(--hl), var(--shadow-md);
 }
 
@@ -945,6 +1003,11 @@ input {
 /* ---------- responsive ---------- */
 
 @media (max-width: 640px) {
+  /* a moving blurred layer is costly on phones: keep the art still */
+  .backdrop-art {
+    animation: none;
+  }
+
   .room {
     padding: 0 16px 32px;
   }
@@ -991,6 +1054,7 @@ input {
   *::before,
   *::after {
     animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
     animation-delay: 0ms !important;
     transition-duration: 1ms !important;
   }

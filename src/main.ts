@@ -1,5 +1,6 @@
 import './styles.css';
 import { GuestSession, HostSession, resumeSession, type AnySession, type EndReason } from './game/session';
+import { setBackdrop } from './ui/backdrop';
 import { renderHome } from './ui/home';
 import { RoomScreen } from './ui/room';
 
@@ -28,6 +29,7 @@ function enter(session: AnySession): void {
 
 function showHome(error = ''): void {
   screen = null;
+  setBackdrop();
   renderHome(
     root,
     {

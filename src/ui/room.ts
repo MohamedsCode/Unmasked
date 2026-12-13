@@ -3,6 +3,7 @@ import { allocate } from '../game/board';
 import type { Player, Room } from '../game/room';
 import { canStartPicking, canStartPlaying } from '../game/room';
 import type { AnySession, View } from '../game/session';
+import { setBackdrop } from './backdrop';
 import { icons } from './icons';
 import { esc, initials } from './util';
 
@@ -34,6 +35,7 @@ export class RoomScreen {
     const v = this.session.view;
     const room = v.room;
     this.top.innerHTML = room ? this.renderTop(v, room) : this.renderWaiting(v);
+    if (room) setBackdrop(room.categoryIds);
     if (room?.phase === 'lobby') prefetch(getCategories(room.categoryIds));
     this.updateGrid(v, room);
   }
