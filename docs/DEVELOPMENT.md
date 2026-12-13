@@ -1,0 +1,36 @@
+# Unmasked: developer notes
+
+A two-player character guessing game. Each player secretly picks a character, then players ask each other questions out loud and grey out characters on their own board. There is no backend: the two browsers connect directly over WebRTC (PeerJS). PeerJS's free public broker is used only for the initial handshake.
+
+## Develop
+
+```sh
+npm install
+npm run dev      # local dev server
+npm test         # game-rule unit tests
+npm run build    # type-check + production build into dist/
+```
+
+To test locally, open two browser windows. Use a private window for the second one, because each tab keeps its own session.
+
+## Deploy (Vercel)
+
+Import the repo in Vercel. It detects Vite automatically (build: `npm run build`, output: `dist`). No environment variables are needed.
+
+## Adding a category
+
+1. Create `src/categories/<name>.ts` exporting a `Category`. Use `jjk.ts` as the template.
+2. Add it to the `categories` array in `src/categories/index.ts`.
+
+In the lobby the host can turn any mix of categories on and set how many characters are on the board. The total is split evenly across the chosen categories (see `src/game/board.ts`), and a fresh random board is drawn every round. Character and category `id`s are sent between players, so don't rename them after release.
+
+Current categories: Jujutsu Kaisen (50), Chainsaw Man (30), Naruto (50), Overwatch (all 55 heroes), Deadlock (all 44 heroes).
+
+Character images are hotlinked from each series' wiki: Fandom for most, and deadlock.wiki for Deadlock. The page sends no `Referer` header (see `index.html`), because Fandom's image CDN rejects requests carrying a referrer from another site. Use `fandomImage()` in `src/categories/images.ts`, which requests 240px-wide images to keep the grid light.
+
+## How it fits together
+
+- `src/game/room.ts`: pure game rules (phases, joining, locking in, reveal). Unit tested.
+- `src/game/session.ts`: one player's seat. The host's browser holds the room and sends it to the guest. Each player's secret pick stays in their own browser until the reveal. Everything is saved to `sessionStorage`, so a refresh reconnects automatically.
+- `src/net/links.ts`: PeerJS wrappers. The host registers the lobby code as its peer id.
+- `src/ui/`: home and room screens.

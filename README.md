@@ -1,36 +1,53 @@
 # Unmasked
 
-A two-player character guessing game. Each player secretly picks a character, then players ask each other questions out loud and grey out characters on their own board. There is no backend: the two browsers connect directly over WebRTC (PeerJS). PeerJS's free public broker is used only for the initial handshake.
+A two-player guessing game with anime and video game characters. You each secretly pick someone from the board, then ask each other yes-or-no questions out loud until one of you works out who the other picked.
 
-## Develop
+**[Play it here](https://guesswho-murex.vercel.app)**. It runs in the browser, with nothing to install and no sign-up.
 
-```sh
-npm install
-npm run dev      # local dev server
-npm test         # game-rule unit tests
-npm run build    # type-check + production build into dist/
-```
+![A game in progress on a laptop and a phone](docs/media/play.gif)
 
-To test locally, open two browser windows. Use a private window for the second one, because each tab keeps its own session.
+## How to play
 
-## Deploy (Vercel)
+1. Open the site, type your name and **create a lobby**. You'll get a four-letter code.
+2. Send the code or the invite link to a friend. They open the site and **join** with it.
+3. Choose which series to play with. You can mix several, and pick how many characters go on the board (50 by default).
+4. Each of you picks a **secret character** and locks it in. Neither of you can see the other's pick.
+5. Ask each other questions out loud, on a call or in the same room. *"Do they have white hair?" "Are they a villain?"*
+6. **Tap a character to rule them out**, and tap again to bring them back. Your board is only on your screen.
+7. When someone makes a guess, the host hits **Reveal** and both characters appear on both screens.
 
-Import the repo in Vercel. It detects Vite automatically (build: `npm run build`, output: `dist`). No environment variables are needed.
+Then hit **Play again** for a fresh board.
 
-## Adding a category
+![Creating and joining a lobby](docs/media/join.gif)
 
-1. Create `src/categories/<name>.ts` exporting a `Category`. Use `jjk.ts` as the template.
-2. Add it to the `categories` array in `src/categories/index.ts`.
+## The characters
 
-In the lobby the host can turn any mix of categories on and set how many characters are on the board. The total is split evenly across the chosen categories (see `src/game/board.ts`), and a fresh random board is drawn every round. Character and category `id`s are sent between players, so don't rename them after release.
+| Series | On the board |
+| --- | --- |
+| Jujutsu Kaisen | 50 most popular characters |
+| Chainsaw Man | 30 most popular characters |
+| Naruto | 50 most popular characters |
+| Overwatch | All 55 heroes |
+| Deadlock | All 44 heroes |
 
-Current categories: Jujutsu Kaisen (50), Chainsaw Man (30), Naruto (50), Overwatch (all 55 heroes), Deadlock (all 44 heroes).
+When you mix series, the board is split evenly between them and a new random set is drawn every round.
 
-Character images are hotlinked from each series' wiki: Fandom for most, and deadlock.wiki for Deadlock. The page sends no `Referer` header (see `index.html`), because Fandom's image CDN rejects requests carrying a referrer from another site. Use `fandomImage()` in `src/categories/images.ts`, which requests 240px-wide images to keep the grid light.
+<p>
+  <img src="docs/media/lobby.jpg" alt="The lobby, with three series selected and the board set to 50 characters" width="66%">
+  <img src="docs/media/board-phone.jpg" alt="The board on a phone" width="30%">
+</p>
 
-## How it fits together
+![The reveal at the end of a round](docs/media/reveal.jpg)
 
-- `src/game/room.ts`: pure game rules (phases, joining, locking in, reveal). Unit tested.
-- `src/game/session.ts`: one player's seat. The host's browser holds the room and sends it to the guest. Each player's secret pick stays in their own browser until the reveal. Everything is saved to `sessionStorage`, so a refresh reconnects automatically.
-- `src/net/links.ts`: PeerJS wrappers. The host registers the lobby code as its peer id.
-- `src/ui/`: home and room screens.
+## Good to know
+
+- It works on phones, tablets and computers. Two people on any mix of devices can play together.
+- The two browsers connect directly to each other, and your games aren't saved on any server.
+- Refreshing the page or losing your connection for a moment won't end the game. You'll be put back where you were.
+- The talking happens outside the game, so it's best played on a call or sitting together.
+
+---
+
+Character art comes from each series' fan wiki and belongs to its creators. Unmasked isn't affiliated with any of them.
+
+Want to run it yourself or add a series? See the [developer notes](docs/DEVELOPMENT.md).
