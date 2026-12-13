@@ -181,7 +181,7 @@ export class RoomScreen {
       <div class="reveal">
         ${reveal(me)}${reveal(opp)}
       </div>
-      ${isHost ? '<div class="reveal-actions"><button class="btn btn-primary" data-act="play-again">Play again</button></div>' : ''}`;
+      ${isHost ? '<div class="reveal-actions"><button class="btn" data-act="back-to-lobby">Change category</button><button class="btn btn-primary" data-act="play-again">Play again</button></div>' : ''}`;
   }
 
   // ---------- grid ----------
@@ -267,6 +267,9 @@ export class RoomScreen {
         break;
       case 'play-again':
         s.playAgain();
+        break;
+      case 'back-to-lobby':
+        s.backToLobby();
         break;
     }
   }

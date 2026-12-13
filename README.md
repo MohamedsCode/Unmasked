@@ -24,7 +24,9 @@ Import the repo in Vercel. It detects Vite automatically (build: `npm run build`
 
 Once there is more than one category, the host gets a picker in the lobby. Character and category `id`s are sent between players, so don't rename them after release.
 
-Character images are hotlinked from the series' Fandom wiki. The page sends no `Referer` header (see `index.html`), because Fandom's image CDN rejects requests carrying a referrer from another site. Append `/scale-to-width-down/240` to the image URL to keep the grid light.
+Current categories: Jujutsu Kaisen (50), Chainsaw Man (30), Overwatch (all 55 heroes), Deadlock (all 44 heroes).
+
+Character images are hotlinked from each series' wiki: Fandom for most, and deadlock.wiki for Deadlock. The page sends no `Referer` header (see `index.html`), because Fandom's image CDN rejects requests carrying a referrer from another site. Use `fandomImage()` in `src/categories/images.ts`, which requests 240px-wide images to keep the grid light.
 
 ## How it fits together
 

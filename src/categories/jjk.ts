@@ -1,12 +1,7 @@
 import type { Category } from './types';
+import { fandomImage } from './images';
 
-/**
- * Images are hotlinked from the Jujutsu Kaisen Fandom wiki (each character's
- * main page image). The page sends no Referer (see index.html), which the
- * wiki's CDN requires. Images are requested pre-scaled to keep the grid light.
- */
-const fandom = (path: string) =>
-  `https://static.wikia.nocookie.net/jujutsu-kaisen/images/${path}/revision/latest/scale-to-width-down/240`;
+const fandom = (path: string) => fandomImage('jujutsu-kaisen', path);
 
 const list: [id: string, name: string, imagePath: string][] = [
   ['gojo', 'Satoru Gojo', 'e/ef/Satoru_Gojo_%28Anime_2%29.png'],

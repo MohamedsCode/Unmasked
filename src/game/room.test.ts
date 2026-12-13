@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  backToLobby,
   canStartPlaying,
   createRoom,
   joinGuest,
@@ -92,6 +93,15 @@ describe('phases', () => {
     expect(r).toMatchObject({ phase: 'picking', round: 2, reveal: {} });
     expect(r.host.locked).toBe(false);
     expect(r.guest?.locked).toBe(false);
+  });
+});
+
+describe('back to lobby', () => {
+  it('returns to lobby with a fresh round so the category can change', () => {
+    const r = backToLobby(startReveal(playing()));
+    expect(r).toMatchObject({ phase: 'lobby', round: 2, reveal: {} });
+    expect(r.host.locked).toBe(false);
+    expect(backToLobby(playing()).phase).toBe('playing');
   });
 });
 

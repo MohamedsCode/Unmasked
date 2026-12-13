@@ -116,6 +116,12 @@ export function playAgain(room: Room): Room {
   };
 }
 
+/** After a reveal, return to the lobby (e.g. to switch category). */
+export function backToLobby(room: Room): Room {
+  if (room.phase !== 'reveal') return room;
+  return { ...playAgain(room), phase: 'lobby' };
+}
+
 function mapPlayer(room: Room, id: string, fn: (p: Player) => Player): Room {
   if (room.host.id === id) return { ...room, host: fn(room.host) };
   if (room.guest?.id === id) return { ...room, guest: fn(room.guest) };

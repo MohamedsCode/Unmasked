@@ -279,6 +279,10 @@ export class HostSession extends Session {
     this.commit(R.playAgain(this.room));
   }
 
+  backToLobby(): void {
+    this.commit(R.backToLobby(this.room));
+  }
+
   protected teardown(): void {
     this.net.send(this.guestConn, { t: 'closed' });
     // Give the goodbye a moment to flush before tearing the peer down.
