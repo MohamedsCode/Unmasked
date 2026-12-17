@@ -1,4 +1,4 @@
-import type { Room } from './room';
+import type { HintAction, Room } from './room';
 
 /** Messages a guest sends to the host. */
 export type GuestMsg =
@@ -6,6 +6,7 @@ export type GuestMsg =
   | { t: 'lock'; locked: boolean }
   | { t: 'pick'; characterId: string }
   | { t: 'winner'; playerId: string | null }
+  | { t: 'hint'; action: HintAction; round: number }
   | { t: 'leave' }
   | { t: 'ping' };
 

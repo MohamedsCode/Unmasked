@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  actOnHint,
   backToLobby,
   canStartPlaying,
   createRoom,
@@ -28,12 +29,35 @@ function joined(): Room {
   return r.room;
 }
 
-function playing(): Room {
+function playing(roll?: number): Room {
   let r = startPicking(joined(), BOARD);
   r = setLocked(r, 'h', true);
   r = setLocked(r, 'g', true);
-  return startPlaying(r);
+  return startPlaying(r, roll);
 }
+
+it('reserves half of rounds for no hint', () => {
+  expect(playing(0.5).hint).toBeUndefined();
+  expect(playing(0.999).hint).toBeUndefined();
+});
+
+it.each([[0, 'h', 'g'], [0.25, 'g', 'h']] as const)('limits the hint and response for roll %s', (roll, owner, opponent) => {
+  const room = playing(roll);
+  expect(room.hint?.owner).toBe(owner);
+  expect(actOnHint(room, opponent, 'use')).toBe(room);
+  const pending = actOnHint(room, owner, 'use');
+  expect(actOnHint(pending, owner, 'expose')).toBe(pending);
+  expect(actOnHint(pending, owner, 'use')).toBe(pending);
+  const forgiven = actOnHint(pending, opponent, 'forgive');
+  expect(forgiven.hint).toBeUndefined();
+  expect(submitPick(forgiven, owner, BOARD[0])).toBe(forgiven);
+  const exposed = actOnHint(pending, opponent, 'expose');
+  expect(submitPick(exposed, opponent, BOARD[1])).toBe(exposed);
+  const result = submitPick(exposed, owner, BOARD[0]);
+  expect(result.reveal).toEqual({ [owner]: BOARD[0] });
+  expect(result.phase).toBe('playing');
+  expect(playAgain(startReveal(result), BOARD).hint).toBeUndefined();
+});
 
 describe('joining', () => {
   it('seats a guest', () => {

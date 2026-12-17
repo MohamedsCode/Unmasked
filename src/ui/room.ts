@@ -14,6 +14,8 @@ import { esc, initials } from './util';
  */
 export class RoomScreen {
   private top: HTMLElement;
+  private alert = document.createElement('dialog');
+  private dismissedRound = -1;
   private gridEl: HTMLElement;
   private gridFor = '';
   private cards = new Map<string, HTMLButtonElement>();
@@ -24,8 +26,13 @@ export class RoomScreen {
   ) {
     root.innerHTML = `<div class="room"><div class="room-top"></div><div class="grid" role="group" aria-label="Characters"></div></div>`;
     this.top = root.querySelector('.room-top')!;
+    this.alert.className = 'hint-alert';
+    this.alert.setAttribute('aria-labelledby', 'hint-title');
+    this.alert.oncancel = (event) => event.preventDefault();
+    const container = root.querySelector<HTMLElement>('.room')!;
+    container.append(this.alert);
     this.gridEl = root.querySelector('.grid')!;
-    root.addEventListener('click', (e) => this.onClick(e));
+    container.addEventListener('click', (e) => this.onClick(e));
     let resizeFrame = 0;
     addEventListener('resize', () => {
       cancelAnimationFrame(resizeFrame);
@@ -42,6 +49,7 @@ export class RoomScreen {
     this.top.innerHTML = room ? this.renderTop(v, room) : this.renderWaiting(v);
     if (room) setBackdrop(room.categoryIds);
     if (room?.phase === 'lobby') prefetch(getCategories(room.categoryIds));
+    this.updateHint(v, room);
     this.updateGrid(v, room);
     this.fitGrid();
   }
@@ -76,6 +84,33 @@ export class RoomScreen {
     apply(cols);
   }
 
+  private updateHint(v: View, room: Room | null): void {
+    const hint = room?.hint;
+    if (!room || !hint || hint.owner === v.meId || hint.status === 'available' || this.dismissedRound === room.round) {
+      this.alert.close();
+      return;
+    }
+    const pending = hint.status === 'pending';
+    const character = lookupCharacter(room.reveal[hint.owner]);
+    const content = pending ? `
+      <p class="eyebrow">Cheat alert</p>
+      <h2 id="hint-title">Your bum ahh opponent tried cheating</h2>
+      <div class="hint-actions">
+        <button class="btn" data-act="forgive">Forgive them</button>
+        <button class="btn btn-primary" data-act="expose">Reveal their character</button>
+      </div>` : `
+      <p class="eyebrow">Their character</p>
+      ${character ? portrait(character, 'lg') : ''}
+      <h2 id="hint-title">${character ? esc(character.name) : 'Waiting for their pick…'}</h2>
+      <button class="btn btn-primary" data-act="dismiss-hint">Back to board</button>`;
+    const state = pending ? 'pending' : room.reveal[hint.owner] ?? 'waiting';
+    if (this.alert.open && this.alert.dataset.state === state) return;
+    this.alert.dataset.state = state;
+    this.alert.innerHTML = content;
+    if (!this.alert.open) this.alert.showModal();
+    if (pending) playSiren();
+  }
+
   // ---------- top section ----------
 
   private renderWaiting(v: View): string {
@@ -95,6 +130,8 @@ export class RoomScreen {
         <span class="bar-code" title="Lobby code">${esc(room.code)}</span>
         <div class="bar-players">${this.players(v, room)}</div>
         <button class="btn btn-sm btn-ghost bar-leave" data-act="leave">${icons.leave}Leave</button>
+        ${room.hint?.owner === v.meId && room.hint.status === 'available'
+          ? '<button class="btn btn-sm btn-primary" data-act="hint">Hint</button>' : ''}
       </header>
       ${this.linkWarning(v)}
       <section class="stage">${this.stage(v, room)}</section>`;
@@ -221,7 +258,9 @@ export class RoomScreen {
             <p class="stage-name">${esc(pick?.name ?? 'None picked')}</p>
           </div>
           <p class="count"><strong>${left}</strong> of ${room.board.length} left</p>
-          ${isHost ? '<div class="stage-actions"><button class="btn btn-primary" data-act="reveal">Reveal</button></div>' : ''}
+          ${room.hint?.status === 'pending' && room.hint.owner === v.meId && v.opponentOnline
+            ? '<p class="eyebrow">Waiting for opponent…</p>'
+            : isHost ? '<div class="stage-actions"><button class="btn btn-primary" data-act="reveal">Reveal</button></div>' : ''}
         </div>`;
     }
 
@@ -337,6 +376,17 @@ export class RoomScreen {
     const btn = t.closest<HTMLElement>('[data-act]');
     if (!btn || (btn as HTMLButtonElement).disabled) return;
     switch (btn.dataset.act) {
+      case 'hint':
+        if (confirm('You can only use this hint once. Your opponent won’t be notified. Use it now?')) s.hint('use');
+        break;
+      case 'forgive':
+      case 'expose':
+        s.hint(btn.dataset.act);
+        break;
+      case 'dismiss-hint':
+        this.dismissedRound = s.view.room!.round;
+        this.alert.close();
+        break;
       case 'leave':
         if (confirm('Leave this lobby?')) s.leave();
         break;
@@ -344,6 +394,10 @@ export class RoomScreen {
         copyInvite(btn, s.view.code);
         break;
       case 'lock':
+        if (window.AudioContext) {
+          audio ??= new AudioContext();
+          void audio.resume();
+        }
         s.setLocked(true);
         break;
       case 'unlock':
@@ -379,6 +433,27 @@ export class RoomScreen {
 
 const dot = (online: boolean) =>
   `<i class="dot ${online ? 'dot-on' : ''}" aria-hidden="true"></i>`;
+
+let audio: AudioContext | undefined;
+
+function playSiren(): void {
+  if (!window.AudioContext) return;
+  audio ??= new AudioContext();
+  const tone = audio.createOscillator();
+  const volume = audio.createGain();
+  const start = audio.currentTime;
+  tone.type = 'triangle';
+  tone.frequency.setValueAtTime(540, start);
+  for (let i = 1; i <= 6; i++) {
+    tone.frequency.linearRampToValueAtTime(i % 2 ? 1040 : 540, start + i * 0.26);
+  }
+  volume.gain.setValueAtTime(0.14, start);
+  volume.gain.setValueAtTime(0.14, start + 1.45);
+  volume.gain.linearRampToValueAtTime(0, start + 1.56);
+  tone.connect(volume).connect(audio.destination);
+  tone.start(start);
+  tone.stop(start + 1.56);
+}
 
 function portraitInner(c: Character): string {
   const img = c.image

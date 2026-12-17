@@ -688,6 +688,52 @@ input {
   box-shadow: 0 8px 24px -16px rgba(0, 0, 0, 0.8);
 }
 
+.hint-alert {
+  margin: auto;
+  width: min(520px, 92vw);
+  padding: clamp(22px, 5vw, 44px);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  color: var(--fg);
+  box-shadow: var(--shadow-lg);
+  text-align: center;
+}
+
+.hint-alert::backdrop {
+  background: rgba(0, 0, 0, 0.74);
+  backdrop-filter: blur(6px);
+}
+
+.hint-alert .eyebrow {
+  color: var(--accent-hi);
+  margin-bottom: 16px;
+}
+
+.hint-alert h2 {
+  font-size: clamp(28px, 5vw, 40px);
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+  margin: 12px 0 28px;
+}
+
+.hint-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+@media (max-width: 480px) {
+  .bar:has([data-act="hint"]) {
+    column-gap: 10px;
+  }
+
+  .bar:has([data-act="hint"]) .bar-code {
+    display: none;
+  }
+}
+
 .bar-mark {
   font-size: 20px;
   font-weight: 800;

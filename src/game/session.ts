@@ -236,6 +236,9 @@ export class HostSession extends Session {
       case 'pick':
         this.commit(R.submitPick(this.room, guestId, String(msg.characterId)));
         break;
+      case 'hint':
+        if (msg.round === this.room.round) this.handleHint(guestId, msg.action);
+        break;
       case 'winner':
         this.commit(R.setWinner(this.room, msg.playerId === null ? null : String(msg.playerId)));
         break;
@@ -280,6 +283,19 @@ export class HostSession extends Session {
 
   startPlaying(): void {
     this.commit(R.startPlaying(this.room));
+  }
+
+  hint(action: R.HintAction): void {
+    this.handleHint(this.s.meId, action);
+  }
+
+  private handleHint(id: string, action: R.HintAction): void {
+    let room = R.actOnHint(this.room, id, action);
+    if (room === this.room) return;
+    if (room.hint?.status === 'exposed' && room.hint.owner === this.s.meId && this.s.pick) {
+      room = R.submitPick(room, this.s.meId, this.s.pick);
+    }
+    this.commit(room);
   }
 
   reveal(): void {
@@ -359,8 +375,8 @@ export class GuestSession extends Session {
         const me = this.me(room);
         // Lost our pick (e.g. opened a new tab) but the host thinks we're locked.
         if (room.phase === 'picking' && me?.locked && !this.s.pick) this.net.send({ t: 'lock', locked: false });
-        // Reveal: hand over our secret pick.
-        if (room.phase === 'reveal' && this.s.pick && !room.reveal[this.s.meId]) {
+        const exposed = room.hint?.status === 'exposed' && room.hint.owner === this.s.meId;
+        if ((room.phase === 'reveal' || exposed) && this.s.pick && !room.reveal[this.s.meId]) {
           this.net.send({ t: 'pick', characterId: this.s.pick });
         }
         this.changed();
@@ -400,6 +416,10 @@ export class GuestSession extends Session {
 
   markWinner(playerId: string | null): void {
     this.net.send({ t: 'winner', playerId });
+  }
+
+  hint(action: R.HintAction): void {
+    if (this.s.room) this.net.send({ t: 'hint', action, round: this.s.room.round });
   }
 
   protected teardown(): void {

@@ -1,7 +1,7 @@
 /**
  * The room is owned by the host's browser. Every rule lives here as a pure
- * function so it can be tested without a network. Secret picks are NOT part of
- * the room until the reveal: each player keeps their own pick locally.
+ * function so it can be tested without a network. Picks stay local until
+ * the normal reveal or an opponent chooses to expose a hint user.
  */
 
 export type Phase = 'lobby' | 'picking' | 'playing' | 'reveal';
@@ -13,7 +13,10 @@ export interface Player {
   connected: boolean;
 }
 
+export type HintAction = 'use' | 'forgive' | 'expose';
+
 export interface Room {
+  hint?: { owner: string; status: 'available' | 'pending' | 'exposed' };
   code: string;
   /** Categories in play (at least one). */
   categoryIds: string[];
@@ -26,7 +29,7 @@ export interface Room {
   round: number;
   host: Player;
   guest: Player | null;
-  /** playerId -> character key, filled in only during the reveal phase. */
+  /** Player IDs mapped to publicly revealed character keys. */
   reveal: Record<string, string>;
   /** Rounds won per playerId, kept across rounds for as long as the same two people play. */
   score: Record<string, number>;
@@ -54,6 +57,7 @@ export function createRoom(code: string, hostId: string, hostName: string, categ
     round: 1,
     host: player(hostId, hostName, true),
     guest: null,
+    hint: undefined,
     reveal: {},
     score: {},
     winner: null,
@@ -83,6 +87,7 @@ export function removeGuest(room: Room): Room {
     phase: 'lobby',
     round: room.round + 1,
     board: [],
+    hint: undefined,
     reveal: {},
     score: {},
     winner: null,
@@ -123,18 +128,35 @@ export function startPicking(room: Room, board: string[]): Room {
   return { ...room, phase: 'picking', board };
 }
 
-export function startPlaying(room: Room): Room {
+export function startPlaying(room: Room, roll = Math.random()): Room {
   if (!canStartPlaying(room)) return room;
-  return { ...room, phase: 'playing' };
+  const owner = roll < 0.25 ? room.host.id : room.guest!.id;
+  return { ...room, phase: 'playing', hint: roll < 0.5 ? { owner, status: 'available' } : undefined };
+}
+
+export function actOnHint(room: Room, id: string, action: HintAction): Room {
+  const hint = room.hint;
+  if (room.phase !== 'playing' || !hint || !room.guest) return room;
+  if (id !== room.host.id && id !== room.guest.id) return room;
+  if (action === 'use' && hint.status === 'available' && id === hint.owner) {
+    return { ...room, hint: { ...hint, status: 'pending' } };
+  }
+  if (hint.status !== 'pending' || id === hint.owner) return room;
+  if (action === 'forgive') return { ...room, hint: undefined };
+  if (action === 'expose') return { ...room, hint: { ...hint, status: 'exposed' } };
+  return room;
 }
 
 export function startReveal(room: Room): Room {
   if (room.phase !== 'playing') return room;
-  return { ...room, phase: 'reveal', reveal: {} };
+  if (room.hint?.status === 'pending' && room.guest?.connected) return room;
+  return { ...room, phase: 'reveal', hint: undefined, reveal: {} };
 }
 
 export function submitPick(room: Room, id: string, characterId: string): Room {
-  if (room.phase !== 'reveal') return room;
+  if (room.phase === 'playing' && room.hint?.status === 'exposed') {
+    if (id !== room.hint.owner || room.reveal[id] || !room.board.includes(characterId)) return room;
+  } else if (room.phase !== 'reveal') return room;
   if (id !== room.host.id && id !== room.guest?.id) return room;
   return { ...room, reveal: { ...room.reveal, [id]: characterId } };
 }
@@ -148,6 +170,7 @@ export function playAgain(room: Room, board: string[]): Room {
     phase: 'picking',
     round: room.round + 1,
     board,
+    hint: undefined,
     reveal: {},
     winner: null,
     host: unlock(room.host),
