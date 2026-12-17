@@ -16,7 +16,8 @@ export interface Player {
 export type HintAction = 'use' | 'forgive' | 'expose';
 
 export interface Room {
-  hint?: { owner: string; status: 'available' | 'pending' | 'exposed' };
+  hint?: { owner: string; status: 'scheduled'; availableAt: number }
+    | { owner: string; status: 'available' | 'pending' | 'exposed' };
   code: string;
   /** Categories in play (at least one). */
   categoryIds: string[];
@@ -131,7 +132,17 @@ export function startPicking(room: Room, board: string[]): Room {
 export function startPlaying(room: Room, roll = Math.random()): Room {
   if (!canStartPlaying(room)) return room;
   const owner = roll < 0.25 ? room.host.id : room.guest!.id;
-  return { ...room, phase: 'playing', hint: roll < 0.5 ? { owner, status: 'available' } : undefined };
+  return {
+    ...room,
+    phase: 'playing',
+    hint: roll < 0.5 ? { owner, status: 'scheduled', availableAt: Date.now() + 60_000 } : undefined,
+  };
+}
+
+export function unlockHint(room: Room, now: number): Room {
+  const hint = room.hint;
+  if (room.phase !== 'playing' || hint?.status !== 'scheduled' || now < hint.availableAt) return room;
+  return { ...room, hint: { owner: hint.owner, status: 'available' } };
 }
 
 export function actOnHint(room: Room, id: string, action: HintAction): Room {

@@ -16,6 +16,8 @@ export class RoomScreen {
   private top: HTMLElement;
   private alert = document.createElement('dialog');
   private dismissedRound = -1;
+  private hintRound = -1;
+  private confirmation = document.createElement('dialog');
   private gridEl: HTMLElement;
   private gridFor = '';
   private cards = new Map<string, HTMLButtonElement>();
@@ -30,7 +32,17 @@ export class RoomScreen {
     this.alert.setAttribute('aria-labelledby', 'hint-title');
     this.alert.oncancel = (event) => event.preventDefault();
     const container = root.querySelector<HTMLElement>('.room')!;
-    container.append(this.alert);
+    this.confirmation.className = 'hint-alert hint-confirm';
+    this.confirmation.setAttribute('aria-labelledby', 'confirm-title');
+    this.confirmation.setAttribute('aria-describedby', 'confirm-copy');
+    this.confirmation.innerHTML = `
+      <h2 id="confirm-title">Use your hint?</h2>
+      <p id="confirm-copy">You get one hint this round. Your opponent won’t know you used it.</p>
+      <div class="hint-actions">
+        <button class="btn" data-act="cancel-hint" autofocus>Cancel</button>
+        <button class="btn hint-color" data-act="use-hint">Use hint</button>
+      </div>`;
+    container.append(this.alert, this.confirmation);
     this.gridEl = root.querySelector('.grid')!;
     container.addEventListener('click', (e) => this.onClick(e));
     let resizeFrame = 0;
@@ -86,7 +98,14 @@ export class RoomScreen {
 
   private updateHint(v: View, room: Room | null): void {
     const hint = room?.hint;
-    if (!room || !hint || hint.owner === v.meId || hint.status === 'available' || this.dismissedRound === room.round) {
+    const button = this.top.querySelector('[data-act="hint"]');
+    if (!button) this.confirmation.close();
+    if (button && room && this.hintRound !== room.round) {
+      this.hintRound = room.round;
+      button.classList.add('hint-arrival');
+    }
+    if (!room || !hint || hint.owner === v.meId || this.dismissedRound === room.round ||
+        (hint.status !== 'pending' && hint.status !== 'exposed')) {
       this.alert.close();
       return;
     }
@@ -105,9 +124,11 @@ export class RoomScreen {
       <button class="btn btn-primary" data-act="dismiss-hint">Back to board</button>`;
     const state = pending ? 'pending' : room.reveal[hint.owner] ?? 'waiting';
     if (this.alert.open && this.alert.dataset.state === state) return;
+    this.alert.classList.toggle('hint-result', !pending);
     this.alert.dataset.state = state;
     this.alert.innerHTML = content;
     if (!this.alert.open) this.alert.showModal();
+    else this.alert.querySelector('button')?.focus({ preventScroll: true });
     if (pending) playSiren();
   }
 
@@ -131,7 +152,7 @@ export class RoomScreen {
         <div class="bar-players">${this.players(v, room)}</div>
         <button class="btn btn-sm btn-ghost bar-leave" data-act="leave">${icons.leave}Leave</button>
         ${room.hint?.owner === v.meId && room.hint.status === 'available'
-          ? '<button class="btn btn-sm btn-primary" data-act="hint">Hint</button>' : ''}
+          ? '<button class="btn btn-sm hint-color" data-act="hint"><span aria-hidden="true">✦</span> Hint</button>' : ''}
       </header>
       ${this.linkWarning(v)}
       <section class="stage">${this.stage(v, room)}</section>`;
@@ -377,7 +398,14 @@ export class RoomScreen {
     if (!btn || (btn as HTMLButtonElement).disabled) return;
     switch (btn.dataset.act) {
       case 'hint':
-        if (confirm('You can only use this hint once. Your opponent won’t be notified. Use it now?')) s.hint('use');
+        this.confirmation.showModal();
+        break;
+      case 'cancel-hint':
+        this.confirmation.close();
+        break;
+      case 'use-hint':
+        this.confirmation.close();
+        s.hint('use');
         break;
       case 'forgive':
       case 'expose':

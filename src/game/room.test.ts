@@ -16,6 +16,7 @@ import {
   startReveal,
   submitPick,
   toggleCategory,
+  unlockHint,
   type Room,
 } from './room';
 import { normalizeCode } from './protocol';
@@ -42,7 +43,12 @@ it('reserves half of rounds for no hint', () => {
 });
 
 it.each([[0, 'h', 'g'], [0.25, 'g', 'h']] as const)('limits the hint and response for roll %s', (roll, owner, opponent) => {
-  const room = playing(roll);
+  const scheduled = playing(roll);
+  if (scheduled.hint?.status !== 'scheduled') throw new Error('Expected scheduled hint');
+  const deadline = scheduled.hint.availableAt;
+  expect(unlockHint(scheduled, deadline - 1)).toBe(scheduled);
+  expect(actOnHint(scheduled, owner, 'use')).toBe(scheduled);
+  const room = unlockHint(scheduled, deadline);
   expect(room.hint?.owner).toBe(owner);
   expect(actOnHint(room, opponent, 'use')).toBe(room);
   const pending = actOnHint(room, owner, 'use');

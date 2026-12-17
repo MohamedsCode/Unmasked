@@ -251,6 +251,8 @@ export class HostSession extends Session {
   }
 
   private tick(): void {
+    const room = R.unlockHint(this.room, Date.now());
+    if (room !== this.room) this.commit(room);
     this.net.send(this.guestConn, { t: 'ping' });
     if (this.room.guest?.connected && Date.now() - this.guestSeen > STALE_MS) this.markGuestOffline();
   }
