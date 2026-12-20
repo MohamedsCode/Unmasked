@@ -171,15 +171,13 @@ export class RoomScreen {
       const buttons = group.map((c) => {
         const on = room.categoryIds.includes(c.id);
         const poster = categoryPoster(c);
-        return `<button class="toggle" data-act="category" data-id="${esc(c.id)}" role="checkbox" aria-checked="${on}">
+        return `<button class="toggle" data-act="category" data-id="${esc(c.id)}" role="checkbox" aria-checked="${on}" aria-label="${esc(c.name)}, ${c.characters.length} characters">
           ${poster ? `<img class="toggle-poster" src="${esc(poster)}" alt="" referrerpolicy="no-referrer" />` : ''}
           <span class="toggle-copy">
             <span class="toggle-name">${esc(c.name)}</span>
-            <span class="toggle-meta">
-              <span class="toggle-count">${c.characters.length} characters</span>
-              <span class="check">${on ? icons.check : ''}</span>
-            </span>
+            <span class="toggle-count">${icons.player}${c.characters.length} <span>characters</span></span>
           </span>
+          <span class="check">${on ? icons.check : ''}</span>
         </button>`;
       }).join('');
       return `<fieldset class="category-group">
@@ -196,13 +194,14 @@ export class RoomScreen {
     const size = boardSize(room, total);
     const setup = isHost
       ? `<div class="category-picker" role="group" aria-label="Categories">${this.categoryPicker(room)}</div>
-         <div class="lobby-block">
+         <div class="lobby-block lobby-controls">
            <div class="limit-head">
              <label for="limit">Character limit</label>
              <span class="limit-value"><strong>${size}</strong> of ${total}</span>
            </div>
            <input id="limit" class="range" type="range" min="${Math.min(MIN_BOARD, total)}" max="${total}" value="${size}" data-total="${total}" style="--pct: ${rangePct(size, Math.min(MIN_BOARD, total), total)}%" />
            <p class="hint limit-split">${esc(splitText(chosen, size))}</p>
+           <button class="btn btn-primary btn-wide" data-act="start-picking" ${canStartPicking(room) ? '' : 'disabled'}>Start game ${icons.arrow}</button>
          </div>`
       : `<div class="lobby-summary">
            <p class="label">Categories</p>
@@ -211,11 +210,8 @@ export class RoomScreen {
              <div class="limit-head">Character limit <span class="limit-value"><strong>${size}</strong> of ${total}</span></div>
              <p class="hint">${esc(splitText(chosen, size))}</p>
            </div>
-         </div>`;
-
-    const action = isHost
-      ? `<button class="btn btn-primary btn-wide" data-act="start-picking" ${canStartPicking(room) ? '' : 'disabled'}>Start game ${icons.arrow}</button>`
-      : `<p class="hint" role="status">Waiting for ${esc(room.host.name)} to start.</p>`;
+         </div>
+         <p class="lobby-action hint" role="status">Waiting for ${esc(room.host.name)} to start.</p>`;
 
     const connected = Number(this.isOnline(v, room.host)) + Number(!!room.guest && this.isOnline(v, room.guest));
 
@@ -244,7 +240,6 @@ export class RoomScreen {
         <section class="panel lobby-setup" aria-label="Game setup">
           <div class="lobby-heading"><h2>Game setup</h2><span>${chosen.length} selected</span></div>
           ${setup}
-          <div class="lobby-action">${action}</div>
         </section>
       </div>`;
   }
