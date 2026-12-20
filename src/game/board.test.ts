@@ -36,9 +36,14 @@ describe('buildBoard', () => {
     for (const id of ['a', 'b', 'c']) expect(board.filter((k) => k.startsWith(`${id}:`))).toHaveLength(15);
   });
 
-  it('uses everyone when there is no limit, grouped and in category order', () => {
-    const board = buildBoard([cat('a', 2), cat('b', 2)], null);
-    expect(board).toEqual(['a:c0', 'a:c1', 'b:c0', 'b:c1']);
+  it('reshuffles full rosters each round while keeping categories grouped', () => {
+    const cats = [cat('a', 2), cat('b', 2)];
+    expect(buildBoard(cats, null, () => 0)).toEqual(['a:c1', 'a:c0', 'b:c1', 'b:c0']);
+    expect(buildBoard(cats, null, () => 0.9)).toEqual(['a:c0', 'a:c1', 'b:c0', 'b:c1']);
+  });
+
+  it('keeps the shuffled order when selecting a subset', () => {
+    expect(buildBoard([cat('a', 4)], 2, () => 0.4)).toEqual(['a:c2', 'a:c0']);
   });
 
   it('is random', () => {

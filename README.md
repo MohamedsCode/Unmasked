@@ -31,6 +31,7 @@ Then hit **Play again** for a fresh board.
 | Demon Slayer | 30 characters |
 | One Piece | 30 characters |
 | Frieren | 25 characters |
+| Hunter x Hunter | 40 characters |
 | Marvel | 50 heroes |
 | Overwatch | All 55 heroes |
 | Deadlock | All 44 heroes |

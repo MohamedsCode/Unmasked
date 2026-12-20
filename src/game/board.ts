@@ -33,16 +33,15 @@ export function allocate(sizes: number[], total: number): number[] {
 /**
  * Build a board: a random selection of characters from the chosen categories,
  * `limit` in total (null = everyone). Characters are returned as keys, grouped
- * by category and kept in each category's own order so the grid is easy to scan.
+ * by category and shuffled within each group, even when everyone is included.
  */
 export function buildBoard(cats: Category[], limit: number | null, rng: Rng = Math.random): string[] {
   const sizes = cats.map((c) => c.characters.length);
   const total = sizes.reduce((a, b) => a + b, 0);
   const counts = allocate(sizes, limit ?? total);
-  return cats.flatMap((cat, i) => {
-    const chosen = new Set(shuffle(cat.characters, rng).slice(0, counts[i]));
-    return cat.characters.filter((c) => chosen.has(c)).map((c) => characterKey(cat, c));
-  });
+  return cats.flatMap((cat, i) =>
+    shuffle(cat.characters, rng).slice(0, counts[i]).map((c) => characterKey(cat, c)),
+  );
 }
 
 function shuffle<T>(items: readonly T[], rng: Rng): T[] {
