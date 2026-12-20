@@ -24,9 +24,9 @@ Import the repo in Vercel. It detects Vite automatically (build: `npm run build`
 
 In the lobby the host can turn any mix of categories on and set how many characters are on the board. The total is split evenly across the chosen categories (see `src/game/board.ts`), and a fresh random board is drawn every round. Character and category `id`s are sent between players, so don't rename them after release.
 
-Current categories: Jujutsu Kaisen (50), Chainsaw Man (30), Naruto (50), Bleach (30), Demon Slayer (30), One Piece (30), Overwatch (all 55 heroes), Deadlock (all 44 heroes).
+Current categories: Jujutsu Kaisen (50), Chainsaw Man (30), Naruto (50), Bleach (30), Demon Slayer (30), One Piece (30), Frieren (25), Overwatch (all 55 heroes), Deadlock (all 44 heroes).
 
-Bleach, Demon Slayer, and One Piece portraits are 240px-wide WebP files in `public/characters/<category-id>/`, named by character ID. Other categories use Fandom or deadlock.wiki images. The page sends no `Referer` header (see `index.html`), because Fandom's image CDN rejects requests carrying a referrer from another site. Use `fandomImage()` in `src/categories/images.ts` for 240px-wide Fandom images.
+Bleach, Demon Slayer, One Piece, and Frieren portraits are 240px-wide WebP files in `public/characters/<category-id>/`, named by character ID. Other categories use Fandom or deadlock.wiki images. The page sends no `Referer` header (see `index.html`), because Fandom's image CDN rejects requests carrying a referrer from another site. Use `fandomImage()` in `src/categories/images.ts` for 240px-wide Fandom images.
 
 ## How it fits together
 
