@@ -5,6 +5,7 @@ import { deadlock } from './deadlock';
 import { demonSlayer } from './demon-slayer';
 import { frieren } from './frieren';
 import { jjk } from './jjk';
+import { marvel } from './marvel';
 import { naruto } from './naruto';
 import { onePiece } from './one-piece';
 import { overwatch } from './overwatch';
@@ -13,7 +14,7 @@ import { overwatch } from './overwatch';
  * Every playable category. To add one, create a file like jjk.ts and list it here.
  * The first entry is the default for new lobbies.
  */
-export const categories: Category[] = [jjk, chainsawMan, naruto, bleach, demonSlayer, onePiece, frieren, overwatch, deadlock];
+export const categories: Category[] = [jjk, chainsawMan, naruto, bleach, demonSlayer, onePiece, frieren, marvel, overwatch, deadlock];
 
 /** Known categories among `ids`, in the canonical order above. */
 export function getCategories(ids: readonly string[]): Category[] {
