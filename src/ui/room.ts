@@ -151,7 +151,7 @@ export class RoomScreen {
         <span class="bar-code" title="Lobby code">${esc(room.code)}</span>
         <div class="bar-players">${this.players(v, room)}</div>
         <button class="btn btn-sm btn-ghost bar-leave" data-act="leave">${icons.leave}Leave</button>
-        ${room.hint?.owner === v.meId && room.hint.status === 'available'
+        ${v.role === 'guest' && room.hint?.owner === v.meId && room.hint.status === 'available'
           ? '<button class="btn btn-sm hint-color" data-act="hint"><span aria-hidden="true">✦</span> Hint</button>' : ''}
       </header>
       ${this.linkWarning(v)}

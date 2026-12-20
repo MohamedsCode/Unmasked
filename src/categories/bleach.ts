@@ -1,0 +1,40 @@
+import type { Category } from './types';
+
+const list: [id: string, name: string][] = [
+  ['ichigo', 'Ichigo Kurosaki'],
+  ['rukia', 'Rukia Kuchiki'],
+  ['byakuya', 'Byakuya Kuchiki'],
+  ['kisuke', 'Kisuke Urahara'],
+  ['renji', 'Renji Abarai'],
+  ['orihime', 'Orihime Inoue'],
+  ['yasutora', 'Yasutora Sado'],
+  ['uryu', 'Uryū Ishida'],
+  ['toshiro', 'Tōshirō Hitsugaya'],
+  ['kenpachi', 'Kenpachi Zaraki'],
+  ['yoruichi', 'Yoruichi Shihōin'],
+  ['sousuke', 'Sousuke Aizen'],
+  ['gin', 'Gin Ichimaru'],
+  ['kaname', 'Kaname Tōsen'],
+  ['ulquiorra', 'Ulquiorra Cifer'],
+  ['grimmjow', 'Grimmjow Jaegerjaquez'],
+  ['genryusai', 'Genryūsai Shigekuni Yamamoto'],
+  ['shunsui', 'Shunsui Kyōraku'],
+  ['jushiro', 'Jūshirō Ukitake'],
+  ['mayuri', 'Mayuri Kurotsuchi'],
+  ['sajin', 'Sajin Komamura'],
+  ['sui-feng', 'Suì-Fēng'],
+  ['rangiku', 'Rangiku Matsumoto'],
+  ['isshin', 'Isshin Kurosaki'],
+  ['coyote', 'Coyote Starrk'],
+  ['nelliel', 'Nelliel Tu Odelschwanck'],
+  ['yhwach', 'Yhwach'],
+  ['retsu', 'Retsu Unohana'],
+  ['shuhei', 'Shūhei Hisagi'],
+  ['ikkaku', 'Ikkaku Madarame'],
+];
+
+export const bleach: Category = {
+  id: 'bleach',
+  name: 'Bleach',
+  characters: list.map(([id, name]) => ({ id, name, image: `/characters/bleach/${id}.webp` })),
+};
