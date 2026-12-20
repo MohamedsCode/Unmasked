@@ -1,0 +1,40 @@
+import type { Category } from './types';
+
+const list: [id: string, name: string][] = [
+  ['luffy', 'Monkey D. Luffy'],
+  ['zoro', 'Roronoa Zoro'],
+  ['nami', 'Nami'],
+  ['usopp', 'Usopp'],
+  ['sanji', 'Sanji'],
+  ['chopper', 'Tony Tony Chopper'],
+  ['robin', 'Nico Robin'],
+  ['franky', 'Franky'],
+  ['brook', 'Brook'],
+  ['jinbe', 'Jinbe'],
+  ['ace', 'Portgas D. Ace'],
+  ['sabo', 'Sabo'],
+  ['law', 'Trafalgar D. Water Law'],
+  ['shanks', 'Shanks'],
+  ['newgate', 'Edward Newgate'],
+  ['roger', 'Gol D. Roger'],
+  ['mihawk', 'Dracule Mihawk'],
+  ['hancock', 'Boa Hancock'],
+  ['garp', 'Monkey D. Garp'],
+  ['kaidou', 'Kaidou'],
+  ['linlin', 'Charlotte Linlin'],
+  ['teach', 'Marshall D. Teach'],
+  ['sakazuki', 'Sakazuki'],
+  ['borsalino', 'Borsalino'],
+  ['kuzan', 'Kuzan'],
+  ['kid', 'Eustass Kid'],
+  ['doflamingo', 'Donquixote Doflamingo'],
+  ['crocodile', 'Crocodile'],
+  ['vivi', 'Nefertari Vivi'],
+  ['buggy', 'Buggy'],
+];
+
+export const onePiece: Category = {
+  id: 'one-piece',
+  name: 'One Piece',
+  characters: list.map(([id, name]) => ({ id, name, image: `/characters/one-piece/${id}.webp` })),
+};

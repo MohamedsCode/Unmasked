@@ -29,6 +29,7 @@ Then hit **Play again** for a fresh board.
 | Naruto | 50 most popular characters |
 | Bleach | 30 characters |
 | Demon Slayer | 30 characters |
+| One Piece | 30 characters |
 | Overwatch | All 55 heroes |
 | Deadlock | All 44 heroes |
 
