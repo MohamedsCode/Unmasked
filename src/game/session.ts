@@ -284,7 +284,17 @@ export class HostSession extends Session {
   }
 
   startPlaying(): void {
-    this.commit(R.startPlaying(this.room));
+    const room = R.startPlaying(this.room);
+    if (room === this.room) return;
+    this.commit(room);
+    if (!room.guest?.connected) return;
+    void fetch('/api/games-played', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(`${room.host.id}:${room.round}`),
+      credentials: 'omit',
+      keepalive: true,
+    }).catch(() => {});
   }
 
   hint(action: R.HintAction): void {

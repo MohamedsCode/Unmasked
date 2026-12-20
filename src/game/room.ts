@@ -175,10 +175,20 @@ export function submitPick(room: Room, id: string, characterId: string): Room {
 /** New round with a freshly drawn board. */
 export function playAgain(room: Room, board: string[]): Room {
   if (room.phase !== 'reveal' || board.length === 0) return room;
+  return resetRound(room, 'picking', board);
+}
+
+/** Cancel character selection or change the setup after a reveal. */
+export function backToLobby(room: Room): Room {
+  if (room.phase !== 'picking' && room.phase !== 'reveal') return room;
+  return resetRound(room, 'lobby', []);
+}
+
+function resetRound(room: Room, phase: 'lobby' | 'picking', board: string[]): Room {
   const unlock = (p: Player): Player => ({ ...p, locked: false });
   return {
     ...room,
-    phase: 'picking',
+    phase,
     round: room.round + 1,
     board,
     hint: undefined,
@@ -201,12 +211,6 @@ export function setWinner(room: Room, playerId: string | null): Room {
   const winner = playerId === room.winner ? null : playerId;
   if (winner) score[winner] = (score[winner] ?? 0) + 1;
   return { ...room, score, winner };
-}
-
-/** After a reveal, return to the lobby (e.g. to switch category). */
-export function backToLobby(room: Room): Room {
-  if (room.phase !== 'reveal') return room;
-  return { ...playAgain(room, room.board), phase: 'lobby', board: [] };
 }
 
 function mapPlayer(room: Room, id: string, fn: (p: Player) => Player): Room {

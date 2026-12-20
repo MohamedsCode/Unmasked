@@ -27,10 +27,10 @@ Then hit **Play again** for a fresh board.
 | Jujutsu Kaisen | 50 most popular characters |
 | Chainsaw Man | 30 most popular characters |
 | Naruto | 50 most popular characters |
-| Bleach | 30 characters |
-| Demon Slayer | 30 characters |
-| One Piece | 30 characters |
-| Frieren | 25 characters |
+| Bleach | 50 characters |
+| Demon Slayer | 49 characters |
+| One Piece | 50 characters |
+| Frieren | 50 characters |
 | Hunter x Hunter | 40 characters |
 | Marvel | 50 heroes |
 | Overwatch | All 55 heroes |
@@ -48,7 +48,7 @@ When you mix series, the board is split evenly between them and a new random set
 ## Good to know
 
 - It works on phones, tablets and computers. Two people on any mix of devices can play together.
-- The two browsers connect directly to each other, and your games aren't saved on any server.
+- The two browsers connect directly to each other. The site records an anonymous round ID when the host starts play with both players connected so the admin can see how many rounds have started.
 - Refreshing the page or losing your connection for a moment won't end the game. You'll be put back where you were.
 - The talking happens outside the game, so it's best played on a call or sitting together.
 

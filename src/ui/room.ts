@@ -58,7 +58,14 @@ export class RoomScreen {
   update(): void {
     const v = this.session.view;
     const room = v.room;
+    const focused = this.top.querySelector<HTMLElement>('.lobby :focus');
     this.top.innerHTML = room ? this.renderTop(v, room) : this.renderWaiting(v);
+    if (focused && room?.phase === 'lobby') {
+      const selector = focused.id === 'limit' ? '#limit' : focused.dataset.id
+        ? `[data-act="category"][data-id="${focused.dataset.id}"]`
+        : `[data-act="${focused.dataset.act}"]`;
+      this.top.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
+    }
     if (room) setBackdrop(room.categoryIds);
     if (room?.phase === 'lobby') prefetch(getCategories(room.categoryIds));
     this.updateHint(v, room);
@@ -181,45 +188,68 @@ export class RoomScreen {
     const total = chosen.reduce((n, c) => n + c.characters.length, 0);
     const size = boardSize(room, total);
     const setup = isHost
-      ? `<div class="lobby-block" role="group" aria-label="Categories">${this.categoryPicker(room)}</div>
+      ? `<div class="category-picker" role="group" aria-label="Categories">${this.categoryPicker(room)}</div>
          <div class="lobby-block">
            <div class="limit-head">
-             <label class="label" for="limit">Characters</label>
+             <label for="limit">Character limit</label>
              <span class="limit-value"><strong>${size}</strong> of ${total}</span>
            </div>
            <input id="limit" class="range" type="range" min="${Math.min(MIN_BOARD, total)}" max="${total}" value="${size}" data-total="${total}" style="--pct: ${rangePct(size, Math.min(MIN_BOARD, total), total)}%" />
            <p class="hint limit-split">${esc(splitText(chosen, size))}</p>
          </div>`
-      : `<div class="lobby-block lobby-summary"><p class="label">Categories</p><p>${esc(chosen.map((c) => c.name).join(', '))}</p><p class="hint">${size} characters</p></div>`;
+      : `<div class="lobby-summary">
+           <p class="label">Categories</p>
+           <ul class="toggles">${chosen.map(c => `<li>${icons.check}${esc(c.name)}</li>`).join('')}</ul>
+           <div class="lobby-block">
+             <div class="limit-head">Character limit <span class="limit-value"><strong>${size}</strong> of ${total}</span></div>
+             <p class="hint">${esc(splitText(chosen, size))}</p>
+           </div>
+         </div>`;
 
     const action = isHost
-      ? `<button class="btn btn-primary btn-wide" data-act="start-picking" ${canStartPicking(room) ? '' : 'disabled'}>Start game</button>
-         ${room.guest ? '' : '<p class="hint">Waiting for a second player to join.</p>'}
-         ${room.guest && !room.guest.connected ? '<p class="hint">Waiting for the other player to reconnect.</p>' : ''}`
-      : `<p class="hint">Waiting for ${esc(room.host.name)} to start.</p>`;
+      ? `<button class="btn btn-primary btn-wide" data-act="start-picking" ${canStartPicking(room) ? '' : 'disabled'}>Start game ${icons.arrow}</button>`
+      : `<p class="hint" role="status">Waiting for ${esc(room.host.name)} to start.</p>`;
+
+    const connected = Number(this.isOnline(v, room.host)) + Number(!!room.guest && this.isOnline(v, room.guest));
 
     return `
       <div class="lobby">
-        <button class="btn btn-sm btn-ghost lobby-leave" data-act="leave">${icons.leave}Leave</button>
-        <p class="label">Lobby code</p>
-        <p class="lobby-code" aria-label="Lobby code ${room.code.split('').join(' ')}">${esc(room.code)}</p>
-        <button class="btn btn-sm" data-act="copy">${icons.copy}<span>Copy invite link</span></button>
-        ${this.linkWarning(v)}
-        <section class="panel lobby-panel">
-          <ul class="lobby-players">${this.lobbyPlayer(v, room.host)}${
-            room.guest ? this.lobbyPlayer(v, room.guest) : '<li class="lobby-empty">Open seat</li>'
-          }</ul>
+        <header class="lobby-header">
+          <span class="bar-mark">unmasked<span class="wordmark-dot">.</span></span>
+          <button class="btn btn-sm btn-ghost" data-act="leave">${icons.leave}Leave lobby</button>
+        </header>
+        <section class="panel lobby-info" aria-label="Lobby">
+          <div class="lobby-invite">
+            <p class="label">Lobby code</p>
+            <p class="lobby-code" aria-label="Lobby code ${esc(room.code.split('').join(' '))}">${esc(room.code)}</p>
+            <button class="btn btn-wide" data-act="copy">${icons.copy}<span aria-live="polite">Copy invite link</span></button>
+            ${this.linkWarning(v)}
+          </div>
+          <div class="lobby-seats">
+            <div class="lobby-heading"><h2>Players</h2><span>${connected} / 2</span></div>
+            <ul class="lobby-players" aria-live="polite">
+              ${this.lobbyPlayer(v, room.host, 'Host')}
+              ${room.guest ? this.lobbyPlayer(v, room.guest, 'Guest') : `<li class="lobby-empty">
+                <span class="seat-avatar">${icons.player}</span>Waiting for a player…</li>`}
+            </ul>
+          </div>
+        </section>
+        <section class="panel lobby-setup" aria-label="Game setup">
+          <div class="lobby-heading"><h2>Game setup</h2><span>${chosen.length} selected</span></div>
           ${setup}
           <div class="lobby-action">${action}</div>
         </section>
       </div>`;
   }
 
-  private lobbyPlayer(v: View, p: Player): string {
+  private lobbyPlayer(v: View, p: Player, role: string): string {
     const online = this.isOnline(v, p);
-    return `<li>${dot(online)}<span>${esc(p.name)}</span>${p.id === v.meId ? '<span class="muted">you</span>' : ''}${
-      online ? '' : '<span class="muted">offline</span>'
-    }</li>`;
+    const status = online ? 'Connected' : v.link === 'connecting' ? 'Connecting…' : 'Reconnecting…';
+    return `<li>
+      <span class="seat-avatar" aria-hidden="true">${esc(initials(p.name))}</span>
+      <div class="seat-info"><strong>${esc(p.name)}</strong><small>${role}${p.id === v.meId ? ' (you)' : ''}</small></div>
+      <span class="seat-status">${dot(online)}${status}</span>
+    </li>`;
   }
 
   private players(v: View, room: Room): string {
@@ -270,6 +300,7 @@ export class RoomScreen {
         <div class="stage-row">
           ${pick ? portrait(pick, 'sm') : ''}
           <p class="stage-text">${hint}</p>
+          ${isHost ? '<button class="btn btn-ghost abort-picking" data-act="back-to-lobby">Back to lobby</button>' : ''}
           <div class="stage-actions">${lockBtn}${hostBtn}</div>
         </div>`;
     }
@@ -458,6 +489,7 @@ export class RoomScreen {
         s.playAgain();
         break;
       case 'back-to-lobby':
+        if (s.view.room?.phase === 'picking' && !confirm('Return both players to the lobby? Both picks will be cleared.')) break;
         s.backToLobby();
         break;
     }

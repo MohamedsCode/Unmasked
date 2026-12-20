@@ -131,6 +131,17 @@ describe('phases', () => {
 });
 
 describe('back to lobby', () => {
+  it('cancels picking before or after locking and preserves the lobby and score', () => {
+    const lobby = { ...setLimit(joined(), 20), score: { h: 2, g: 1 } };
+    const picking = startPicking(lobby, BOARD);
+    const locked = setLocked(setLocked(picking, 'h', true), 'g', true);
+    for (const room of [picking, locked]) {
+      const returned = backToLobby(room);
+      expect(returned).toEqual({ ...lobby, round: lobby.round + 1 });
+      expect(canStartPlaying(startPicking(returned, BOARD))).toBe(false);
+    }
+  });
+
   it('returns to lobby with a fresh round so the category can change', () => {
     const r = backToLobby(startReveal(playing()));
     expect(r).toMatchObject({ phase: 'lobby', round: 2, reveal: {}, board: [] });
