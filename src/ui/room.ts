@@ -167,6 +167,7 @@ export class RoomScreen {
 
   private categoryPicker(room: Room): string {
     return Object.entries(categoryGroups).map(([label, group]) => {
+      if (!group.length) return '';
       const buttons = group.map((c) => {
         const on = room.categoryIds.includes(c.id);
         return `<button class="toggle" data-act="category" data-id="${esc(c.id)}" role="checkbox" aria-checked="${on}">
@@ -216,7 +217,7 @@ export class RoomScreen {
       <div class="lobby">
         <header class="lobby-header">
           <span class="bar-mark">unmasked<span class="wordmark-dot">.</span></span>
-          <button class="btn btn-sm btn-ghost" data-act="leave">${icons.leave}Leave lobby</button>
+          <button class="btn btn-sm lobby-leave" data-act="leave">${icons.leave}Leave lobby</button>
         </header>
         <section class="panel lobby-info" aria-label="Lobby">
           <div class="lobby-invite">
