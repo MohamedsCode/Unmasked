@@ -44,4 +44,12 @@ const byKey = new Map<string, BoardCharacter>(
 
 export const lookupCharacter = (key: string | null | undefined) => (key ? byKey.get(key) : undefined);
 
+// Adding posters/<category-id>.webp automatically replaces the portrait fallback.
+const posters = import.meta.glob<string>('./posters/*.webp', { eager: true, import: 'default' });
+
+export function categoryPoster(category: Category): string | undefined {
+  return posters[`./posters/${category.id}.webp`]
+    ?? (category.id === 'marvel' ? lookupCharacter('marvel:spider-man-peter-parker')?.image : category.characters[0]?.image);
+}
+
 export type { Category, Character } from './types';

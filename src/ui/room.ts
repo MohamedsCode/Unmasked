@@ -1,4 +1,4 @@
-import { categoryGroups, getCategories, lookupCharacter, type Category, type Character } from '../categories';
+import { categoryGroups, categoryPoster, getCategories, lookupCharacter, type Category, type Character } from '../categories';
 import { allocate } from '../game/board';
 import type { Player, Room } from '../game/room';
 import { canStartPicking, canStartPlaying } from '../game/room';
@@ -170,10 +170,16 @@ export class RoomScreen {
       if (!group.length) return '';
       const buttons = group.map((c) => {
         const on = room.categoryIds.includes(c.id);
+        const poster = categoryPoster(c);
         return `<button class="toggle" data-act="category" data-id="${esc(c.id)}" role="checkbox" aria-checked="${on}">
-          <span class="check">${on ? icons.check : ''}</span>
-          <span class="toggle-name">${esc(c.name)}</span>
-          <span class="toggle-count">${c.characters.length}</span>
+          ${poster ? `<img class="toggle-poster" src="${esc(poster)}" alt="" referrerpolicy="no-referrer" />` : ''}
+          <span class="toggle-copy">
+            <span class="toggle-name">${esc(c.name)}</span>
+            <span class="toggle-meta">
+              <span class="toggle-count">${c.characters.length} characters</span>
+              <span class="check">${on ? icons.check : ''}</span>
+            </span>
+          </span>
         </button>`;
       }).join('');
       return `<fieldset class="category-group">
