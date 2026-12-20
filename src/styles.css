@@ -465,11 +465,26 @@ input {
 
 /* category checkboxes */
 
+.category-group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.category-group + .category-group {
+  margin-top: 16px;
+}
+
+.category-group legend {
+  padding: 0;
+}
+
 .toggles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(176px, 100%), 1fr));
   gap: 6px;
-  margin-top: 10px;
+  margin-top: 8px;
 }
 
 .toggle {

@@ -1,4 +1,4 @@
-import { categories, getCategories, lookupCharacter, type Category, type Character } from '../categories';
+import { categoryGroups, getCategories, lookupCharacter, type Category, type Character } from '../categories';
 import { allocate } from '../game/board';
 import type { Player, Room } from '../game/room';
 import { canStartPicking, canStartPlaying } from '../game/room';
@@ -158,25 +158,30 @@ export class RoomScreen {
       <section class="stage">${this.stage(v, room)}</section>`;
   }
 
+  private categoryPicker(room: Room): string {
+    return Object.entries(categoryGroups).map(([label, group]) => {
+      const buttons = group.map((c) => {
+        const on = room.categoryIds.includes(c.id);
+        return `<button class="toggle" data-act="category" data-id="${esc(c.id)}" role="checkbox" aria-checked="${on}">
+          <span class="check">${on ? icons.check : ''}</span>
+          <span class="toggle-name">${esc(c.name)}</span>
+          <span class="toggle-count">${c.characters.length}</span>
+        </button>`;
+      }).join('');
+      return `<fieldset class="category-group">
+        <legend class="label">${esc(label)}</legend>
+        <div class="toggles">${buttons}</div>
+      </fieldset>`;
+    }).join('');
+  }
+
   private renderLobby(v: View, room: Room): string {
     const isHost = v.role === 'host';
     const chosen = getCategories(room.categoryIds);
     const total = chosen.reduce((n, c) => n + c.characters.length, 0);
     const size = boardSize(room, total);
     const setup = isHost
-      ? `<div class="lobby-block">
-           <p class="label">Categories</p>
-           <div class="toggles">${categories
-             .map((c) => {
-               const on = room.categoryIds.includes(c.id);
-               return `<button class="toggle" data-act="category" data-id="${esc(c.id)}" role="checkbox" aria-checked="${on}">
-                 <span class="check">${on ? icons.check : ''}</span>
-                 <span class="toggle-name">${esc(c.name)}</span>
-                 <span class="toggle-count">${c.characters.length}</span>
-               </button>`;
-             })
-             .join('')}</div>
-         </div>
+      ? `<div class="lobby-block" role="group" aria-label="Categories">${this.categoryPicker(room)}</div>
          <div class="lobby-block">
            <div class="limit-head">
              <label class="label" for="limit">Characters</label>

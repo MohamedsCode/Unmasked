@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { categories } from '.';
+import { categories, categoryGroups } from '.';
 
 describe('categories', () => {
+  it('lists every playable category exactly once in the lobby', () => {
+    const displayed = Object.values(categoryGroups).flat().map((c) => c.id);
+    expect(displayed.sort()).toEqual(categories.map((c) => c.id).sort());
+  });
+
   it('have unique category ids', () => {
     const ids = categories.map((c) => c.id);
     expect(new Set(ids).size).toBe(ids.length);
