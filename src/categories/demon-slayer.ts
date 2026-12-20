@@ -1,0 +1,40 @@
+import type { Category } from './types';
+
+const list: [id: string, name: string][] = [
+  ['tanjiro', 'Tanjiro Kamado'],
+  ['nezuko', 'Nezuko Kamado'],
+  ['zenitsu', 'Zenitsu Agatsuma'],
+  ['inosuke', 'Inosuke Hashibira'],
+  ['kyojuro', 'Kyojuro Rengoku'],
+  ['giyu', 'Giyu Tomioka'],
+  ['shinobu', 'Shinobu Kocho'],
+  ['tengen', 'Tengen Uzui'],
+  ['muzan', 'Muzan Kibutsuji'],
+  ['gyomei', 'Gyomei Himejima'],
+  ['mitsuri', 'Mitsuri Kanroji'],
+  ['sanemi', 'Sanemi Shinazugawa'],
+  ['obanai', 'Obanai Iguro'],
+  ['muichiro', 'Muichiro Tokito'],
+  ['akaza', 'Akaza'],
+  ['kokushibo', 'Kokushibo'],
+  ['doma', 'Doma'],
+  ['kanao', 'Kanao Tsuyuri'],
+  ['genya', 'Genya Shinazugawa'],
+  ['sakonji', 'Sakonji Urokodaki'],
+  ['daki', 'Daki'],
+  ['gyutaro', 'Gyutaro'],
+  ['kagaya', 'Kagaya Ubuyashiki'],
+  ['yoriichi', 'Yoriichi Tsugikuni'],
+  ['hantengu', 'Hantengu'],
+  ['gyokko', 'Gyokko'],
+  ['kaigaku', 'Kaigaku'],
+  ['enmu', 'Enmu'],
+  ['rui', 'Rui'],
+  ['tamayo', 'Tamayo'],
+];
+
+export const demonSlayer: Category = {
+  id: 'demon-slayer',
+  name: 'Demon Slayer',
+  characters: list.map(([id, name]) => ({ id, name, image: `/characters/demon-slayer/${id}.webp` })),
+};
