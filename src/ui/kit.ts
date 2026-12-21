@@ -240,11 +240,12 @@ export const countdown = (id = 'countdown') =>
 /** How long before the end the timer starts turning red. */
 const COUNTDOWN_RED_MS = 30_000;
 
-export function showCountdown(el: HTMLElement, msLeft: number, totalMs: number): void {
+/** `urgent: false` keeps it neutral, for counting down to something that isn't a deadline. */
+export function showCountdown(el: HTMLElement, msLeft: number, totalMs: number, urgent = true): void {
   const left = Math.max(0, Math.min(msLeft, totalMs));
   const s = Math.ceil(left / 1000);
   el.querySelector('.countdown-time')!.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-  el.style.setProperty('--red', `${Math.round((1 - Math.min(1, left / COUNTDOWN_RED_MS)) * 100)}%`);
+  el.style.setProperty('--red', urgent ? `${Math.round((1 - Math.min(1, left / COUNTDOWN_RED_MS)) * 100)}%` : '0%');
 }
 
 /**

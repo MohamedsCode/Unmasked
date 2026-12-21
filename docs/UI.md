@@ -51,9 +51,12 @@ Each game wires controls to its click handler through an `Act` function (Unmaske
 
 ## 5. Motion
 
-- Use `var(--ease)`. Use 150ms for hover and state changes, and up to 220ms for things that appear.
-- Animate only opacity, transform and colors. No bouncing, looping or decorative animation.
-- Respect `prefers-reduced-motion` (handled globally in `styles.css`).
+- Build animations in script from [`src/ui/motion.ts`](../src/ui/motion.ts): `enter()`, `exit()`, `stagger()`, `draw()`, `glide()` and `timeline()`, using its named easings (`EASE`) and durations (`DURATION`). Don't write easing curves or durations inline in a game.
+- In CSS, use `var(--ease)`. Use 150ms for hover and state changes, and up to 220ms for things that appear.
+- Every animation has a reason: it shows where something came from, where it went, or what changed. Animate only opacity, transform and colors. No looping or decorative animation.
+- Timings tied to game rules come from the rule constants, never retyped numbers. For example, Lineup's intro steps live in `src/lineup/intro.ts` (tested against `INTRO_MS`), and its card flip reads `FLIP_ANIM_MS` through `--flip-ms`.
+- Words that state a time ("30 seconds", "2 minutes") are built from the constants with `spellDuration()`.
+- Respect `prefers-reduced-motion`. `motion.ts` drops movement and keeps the timing, so synced sequences stay in step, and `styles.css` shortens CSS transitions globally.
 
 ## 6. Copy
 

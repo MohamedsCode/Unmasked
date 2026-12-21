@@ -1,4 +1,5 @@
 import { normalizeCode } from '../game/protocol';
+import { cleanName, cleanTyping, hasDisallowed, NAME_MAX } from '../game/name';
 import { playerName } from '../game/validation';
 import type { Game } from './kit';
 
@@ -17,7 +18,8 @@ const TAGLINES: Record<Game, string> = {
 
 export function renderHome(root: HTMLElement, h: HomeHandlers, error = '', game: Game = 'unmasked'): void {
   const inviteCode = normalizeCode(new URLSearchParams(location.search).get('join') ?? '');
-  const savedName = localStorage.getItem(NAME_KEY) ?? '';
+  // A name saved under older rules is cleaned before it is shown or used.
+  const savedName = cleanName(localStorage.getItem(NAME_KEY) ?? '');
 
   root.innerHTML = `
     <main class="home ${game === 'unmasked' ? '' : game}">
@@ -26,7 +28,8 @@ export function renderHome(root: HTMLElement, h: HomeHandlers, error = '', game:
       <p class="tagline">${TAGLINES[game]}</p>
       <form class="home-form panel" novalidate>
         <label class="label" for="name">Your name</label>
-        <input id="name" class="field" maxlength="20" autocomplete="nickname" spellcheck="false" required />
+        <input id="name" class="field" maxlength="${NAME_MAX * 2}" autocomplete="nickname" spellcheck="false" required aria-describedby="name-rule" />
+        <p class="hint" id="name-rule">Up to ${NAME_MAX} letters or numbers. Spaces, - and _ are allowed.</p>
         <div class="home-actions" ${inviteCode ? 'hidden' : ''}>
           <button type="button" class="btn btn-primary" data-act="create">Create lobby</button>
           <button type="button" class="btn" data-act="show-join">Join lobby</button>
@@ -57,9 +60,10 @@ export function renderHome(root: HTMLElement, h: HomeHandlers, error = '', game:
   else if (inviteCode) form.querySelector<HTMLButtonElement>('[type=submit]')!.focus();
 
   const name = (): string | null => {
-    const v = nameEl.value.trim();
+    const v = cleanName(nameEl.value);
+    nameEl.value = v;
     if (!playerName.safeParse(v).success) {
-      errEl.textContent = v ? 'Use up to 20 characters without angle brackets or control characters.' : 'Enter a name first.';
+      errEl.textContent = v ? `Use up to ${NAME_MAX} letters or numbers.` : 'Enter a name first.';
       nameEl.focus();
       return null;
     }
@@ -84,7 +88,24 @@ export function renderHome(root: HTMLElement, h: HomeHandlers, error = '', game:
     codeEl.value = normalizeCode(codeEl.value);
     errEl.textContent = '';
   });
-  nameEl.addEventListener('input', () => (errEl.textContent = ''));
+  // Clean the name as it is typed or pasted, keeping the cursor where it was.
+  nameEl.addEventListener('input', () => {
+    const raw = nameEl.value;
+    const clean = cleanTyping(raw);
+    // The name rule stays on screen while typing continues, so it can be read.
+    if (errEl.dataset.rule !== 'name' || !clean) {
+      errEl.textContent = '';
+      delete errEl.dataset.rule;
+    }
+    if (clean === raw) return;
+    const caret = cleanTyping(raw.slice(0, nameEl.selectionStart ?? raw.length)).length;
+    nameEl.value = clean;
+    nameEl.setSelectionRange(Math.min(caret, clean.length), Math.min(caret, clean.length));
+    if (hasDisallowed(raw)) {
+      errEl.textContent = 'Names use letters, numbers, spaces, - and _ only.';
+      errEl.dataset.rule = 'name';
+    } else if ([...clean].length >= NAME_MAX) errEl.textContent = `Names are up to ${NAME_MAX} characters.`;
+  });
 
   form.addEventListener('click', (e) => {
     const act = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset.act;

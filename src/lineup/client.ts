@@ -285,7 +285,7 @@ export class Client {
     // Out of time: submit what's there.
     const s = this.shown;
     const mine = s?.players.find((p) => p.id === this.me);
-    if (s?.phase === 'rank' && mine?.playing && !mine.ready && this.now() >= R.deadlineFor(r, this.me)) this.ready(true);
+    if (s?.phase === 'rank' && mine?.playing && !mine.ready && this.now() >= R.deadline(r)) this.ready(true);
   }
 
   // ---------- moves ----------

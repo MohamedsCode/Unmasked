@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { prompts } from './prompts';
 import {
-  advance, COLLECT_MS, create, deal, draw, fixedSlots, GRACE_MS, join, JUDGE_EXTRA_MS, leave, move, prompt,
+  advance, COLLECT_MS, create, deal, draw, fixedSlots, GRACE_MS, guesserStart, join, JUDGE_HEADSTART_MS, leave, deadline, move, prompt,
   INTRO_MS, PROTECTED, RANK_MS, MIN_CARDS, MAX_CARDS, REVEAL_DELAY_MS, REVEAL_MAX_MS, FLIP_ANIM_MS, flipGap, revealEnd, setReady, start, startOrder, submit, toLobby, validOrder, type Room,
 } from './rules';
 
@@ -14,7 +14,7 @@ function room(n: number): Room {
 }
 
 /** Every player submits `orders[i]` (default: the cards as dealt) and readies up. */
-function finish(r: Room, orders: Record<string, string[]> = {}, now = 1000) {
+function finish(r: Room, orders: Record<string, string[]> = {}, now = guesserStart(r) + 1000) {
   for (const p of r.players) {
     submit(r, p.id, orders[p.id] ?? startOrder(r.cards, prompt(r), () => 0));
     setReady(r, p.id, true, now);
@@ -49,39 +49,55 @@ describe('Lineup', () => {
     expect(r.winners.sort()).toEqual(['b', 'c']);
   });
 
-  it('gives the Judge 30 more seconds than everyone else', () => {
-    const r = room(2);
+  it('gives the Judge a 30-second head start and ends everyone together', () => {
+    const r = room(3);
     start(r, 0);
-    setReady(r, 'b', true, 1);
-    expect(advance(r, r.started + RANK_MS + GRACE_MS + 1)).toBe(false);
-    expect(advance(r, r.started + RANK_MS + JUDGE_EXTRA_MS + GRACE_MS + 1)).toBe(true);
+    expect(JUDGE_HEADSTART_MS).toBe(30_000);
+    expect(guesserStart(r)).toBe(r.started + JUDGE_HEADSTART_MS);
+    expect(deadline(r) - r.started).toBe(RANK_MS + JUDGE_HEADSTART_MS); // the Judge: 2:30
+    expect(deadline(r) - guesserStart(r)).toBe(RANK_MS);                 // guessers: 2:00
+    // Guessers can't lock in during the Judge's head start; the Judge can.
+    expect(() => setReady(r, 'b', true, r.started + 1000)).toThrow('Your turn');
+    setReady(r, 'a', true, r.started + 1000);
+    setReady(r, 'b', true, guesserStart(r) + 10);
+    expect(advance(r, deadline(r))).toBe(false);
+    expect(advance(r, deadline(r) + GRACE_MS + 1)).toBe(true);
     expect(r.phase).toBe('collect');
+    // Nobody can unready after the shared deadline.
+    const t = room(2);
+    start(t, 0);
+    setReady(t, 'b', true, guesserStart(t) + 1);
+    expect(() => setReady(t, 'b', false, deadline(t) + 1)).toThrow('Time is up');
   });
 
   it('waits for the Judge when guessers finish early, and starts at once when all are ready', () => {
     const r = room(3);
     start(r, 0);
-    setReady(r, 'b', true, 5);
-    setReady(r, 'c', true, 5);
-    expect(advance(r, 10)).toBe(false);
-    setReady(r, 'a', true, 20);
-    expect(advance(r, 20)).toBe(true);
+    const g = guesserStart(r);
+    setReady(r, 'b', true, g + 5);
+    setReady(r, 'c', true, g + 5);
+    expect(advance(r, g + 10)).toBe(false);
+    setReady(r, 'a', true, g + 20);
+    expect(advance(r, g + 20)).toBe(true);
   });
 
   it('reveals without a missing lineup after waiting, but cancels without the Judge’s', () => {
     const r = room(3);
     start(r, 0);
-    for (const p of r.players) setReady(r, p.id, true, 1);
-    advance(r, 1);
+    const g = guesserStart(r);
+    // Everyone is still connected (pinging) when time is up.
+    for (const p of r.players) p.seen = g;
+    for (const p of r.players) setReady(r, p.id, true, g + 1);
+    advance(r, g + 1);
     submit(r, 'a', startOrder(r.cards, prompt(r)));
-    expect(advance(r, 2)).toBe(false);
-    advance(r, 1 + COLLECT_MS);
+    expect(advance(r, g + 2)).toBe(false);
+    advance(r, g + 1 + COLLECT_MS);
     expect(r.phase).toBe('reveal');
     expect(r.players.find((p) => p.id === 'c')!.score).toBe(0);
 
     const s = room(2);
     start(s, 0);
-    for (const p of s.players) setReady(s, p.id, true, 1);
+    for (const p of s.players) setReady(s, p.id, true, guesserStart(s) + 1);
     advance(s, 1);
     advance(s, 1 + COLLECT_MS);
     expect(s.phase).toBe('lobby');

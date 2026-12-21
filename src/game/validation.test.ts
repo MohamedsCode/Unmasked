@@ -5,20 +5,22 @@ import { esc } from '../ui/util';
 
 const meId = crypto.randomUUID();
 const guestId = crypto.randomUUID();
-const base = createRoom('ABCD', meId, "O'Neil", ['jjk']);
+const base = createRoom('ABCD', meId, 'Neil', ['jjk']);
 const joined = joinGuest(base, guestId, 'محمد');
 if (!joined.ok) throw new Error('Expected available seat');
 const room = joined.room;
 
-it('preserves international names and encodes special characters for HTML', () => {
-  for (const name of ['محمد', '星', 'A & B', "O'Neil", 'SELECT 1']) {
+it('preserves international names, refuses symbols, and encodes special characters for HTML', () => {
+  for (const name of ['محمد', '星', 'Jean-Luc', 'SELECT 1']) {
     expect(playerName.parse(name)).toBe(name);
   }
+  // Names are plain letters, digits, spaces, - and _ only (see name.ts).
+  for (const name of ['A & B', "O'Neil", 'a;b', 'a"b']) expect(playerName.safeParse(name).success).toBe(false);
   expect(esc(`"'<>&`)).toBe('&quot;&#39;&lt;&gt;&amp;');
 });
 
 it('applies the same name rules to local, guest and host data', () => {
-  for (const name of [' ', '<b>name</b>', 'a\u0000b', 'a'.repeat(21), {}, 42]) {
+  for (const name of [' ', '<b>name</b>', 'a\u0000b', 'a'.repeat(17), {}, 42]) {
     expect(playerName.safeParse(name).success).toBe(false);
     expect(guestMessage.safeParse({ t: 'hello', id: guestId, name }).success).toBe(false);
     expect(hostMessage.safeParse({ t: 'state', room: { ...room, host: { ...room.host, name } } }).success).toBe(false);

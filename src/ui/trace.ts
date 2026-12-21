@@ -150,7 +150,7 @@ export function trace(root: HTMLElement) {
       const onBoard = new Set(v.board);
       const ids = picker ? [...available.filter(k => !onBoard.has(k)), ...available.filter(k => onBoard.has(k))] : v.board;
       el('#tools').innerHTML = picker ? `<div class="tr-filter">
-        <input class="field" type="search" placeholder="Search characters" aria-label="Search characters">
+        <input class="field" type="search" maxlength="40" placeholder="Search characters" aria-label="Search characters">
         <select class="field" aria-label="Filter series"><option value="">All series</option>
         ${getCategories(v.series).map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select>
         </div><p class="tr-help" id="count"></p>` : '<p id="count" class="tr-help"></p>';
@@ -243,7 +243,11 @@ export function trace(root: HTMLElement) {
   root.addEventListener('input', e => {
     if ((e.target as Element).id === 'size') kit.showSlider(e.target as HTMLInputElement);
     if ((e.target as Element).closest('#tools')) {
-      searchText = el<HTMLInputElement>('#tools input').value;
+      // Search text only filters the cards on screen; still keep it plain, visible text.
+      const box = el<HTMLInputElement>('#tools input');
+      const clean = box.value.replace(/[\p{Cc}\p{Cf}\p{Co}\p{Cn}<>]/gu, '').slice(0, 40);
+      if (clean !== box.value) box.value = clean;
+      searchText = clean;
       filter = el<HTMLSelectElement>('#tools select').value;
       board();
     }

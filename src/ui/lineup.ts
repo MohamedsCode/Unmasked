@@ -13,13 +13,17 @@ import { portraitInner } from './grid';
 import { renderHome } from './home';
 import { icons } from './icons';
 import * as kit from './kit';
-import { esc } from './util';
+import * as motion from './motion';
+import { esc, spellDuration } from './util';
+import { INTRO, INTRO_LEAD } from '../lineup/intro';
 
 const act: kit.Act = (action, value) => `data-do="${action}"${value ? ` data-value="${esc(value)}"` : ''}`;
 const nameOf = (key: string) => lookupCharacter(key)?.name ?? '';
 const portrait = (key: string) => portraitInner(lookupCharacter(key)!);
-const LOBBY_NOTE = 'Everyone orders the same cards at once. The Judge gets 30 extra seconds.';
+const LOBBY_NOTE = `Everyone orders the same cards. The Judge starts ${spellDuration(R.JUDGE_HEADSTART_MS)} early.`;
 const phone = matchMedia('(max-width: 640px)');
+/** How far through a flip the card faces up (matches --land in lineup.css). */
+const LAND_AT = 0.55;
 const GRIP = '<svg width="14" height="18" viewBox="0 0 14 18" fill="currentColor"><circle cx="4" cy="3" r="1.6"/><circle cx="10" cy="3" r="1.6"/><circle cx="4" cy="9" r="1.6"/><circle cx="10" cy="9" r="1.6"/><circle cx="4" cy="15" r="1.6"/><circle cx="10" cy="15" r="1.6"/></svg>';
 
 type Snapshot = View['room'];
@@ -41,6 +45,8 @@ export function lineup(root: HTMLElement): void {
   let flipped = 0;
   let done = false;
   let clock = 0;
+  /** Whether the bar last showed guessers as waiting for the Judge's head start. */
+  let barWaiting = false;
   let drag: {
     key: string; id: number; x0: number; y0: number; gx: number; gy: number; on: boolean; tapOnly?: boolean;
   } | null = null;
@@ -136,7 +142,8 @@ export function lineup(root: HTMLElement): void {
     const hide = s.phase === 'reveal' && !done;
     list.innerHTML = s.players.map((p) => {
       const wins = p.wins - (hide && s.winners.includes(p.id) ? 1 : 0);
-      const state = p.away ? 'Offline' : s.phase !== 'rank' || !p.playing ? '' : p.ready ? 'Ready' : p.id === s.judge ? 'Judging' : 'Ordering';
+      const state = p.away ? 'Offline' : s.phase !== 'rank' || !p.playing ? '' : p.ready ? 'Ready' : p.id === s.judge ? 'Judging' :
+        client.now() < R.guesserStart(s) ? 'Waiting' : 'Ordering';
       // Phones show a check for Ready and nothing else, to keep the bar to two rows.
       const shown = phone.matches ? (p.ready && s.phase === 'rank' ? icons.check : p.away ? state : '') : state;
       return `<span class="pl"><span class="dot ${p.away ? '' : 'dot-on'}" aria-hidden="true"></span><span class="pl-name">${named(p)}</span>` +
@@ -182,175 +189,147 @@ export function lineup(root: HTMLElement): void {
 
   // ---------- the intro: the word reveal before each round ----------
   //
-  // Timed from the round's start on the host's clock (started - INTRO_MS), so
-  // every screen plays it together and a late screen joins partway through.
-  //   0-600    the previous screen fades out
-  //   600-1000 "You will be ordering based on:" rises in
-  //   900-3900 the word rolls through other words, slowing down, and lands
-  //   3900     a short hold to read it
-  //   4400     the word glides into the header's place and size; the lead
-  //            crossfades into "Order them based on:"
-  //   4700     the bar, the arrow and the cards come in under it
-  //   5200     the clock starts (INTRO_MS)
+  // The steps and their timing live in lineup/intro.ts. The timeline starts at
+  // started - INTRO_MS on the host's clock, so every screen plays it together
+  // and a late screen joins partway through.
 
   let fading = false;
-  const SHUFFLE_FROM = 900;
-  const SHUFFLE_MS = 3000;
-  const SLIDE_AT = 4400;
-  const SLIDE_MS = 600;
-  const EASE_OUT = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
-  const EASE_MOVE = 'cubic-bezier(0.65, 0, 0.25, 1)';
+
+  /** performance.now() time at which this round's intro began. */
+  const introOrigin = () => performance.now() + (v!.room.started - R.INTRO_MS - client.now());
 
   function intro() {
-    const s = v!.room;
-    const t0 = performance.now() + (s.started - R.INTRO_MS - client.now());
-    const wait = (ms: number) => Math.max(0, t0 + ms - performance.now());
+    const origin = introOrigin();
+    const fade = Math.max(0, motion.timeline(origin).at(INTRO.fadeOut));
     const old = root.querySelector('main');
-    const fade = wait(600);
     fading = true;
-    if (old && fade > 0) {
-      old.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.985)' }],
-        { duration: fade, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' });
-    }
+    if (old && fade > 0) void motion.exit(old, { toward: 'none', scale: 0.985, duration: fade });
     setTimeout(() => {
       fading = false;
       if (layout !== 'rank' || !v) return;
       shell();
       render();
-      stage(t0);
+      stage(origin);
     }, fade);
   }
 
-  function stage(t0: number) {
+  function stage(origin: number) {
     const s = v!.room;
     const main = root.querySelector('main')!;
     const word = prompts[s.prompt].word;
-    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const at = (ms: number) => t0 + ms - performance.now();
-    const later = (ms: number, fn: () => void) => setTimeout(fn, Math.max(0, at(ms)));
+    const { at, after } = motion.timeline(origin);
+    const part = (sel: string) => main.querySelector<HTMLElement>(sel);
     const parts = {
-      bar: main.querySelector<HTMLElement>('.bar'),
-      lead: main.querySelector<HTMLElement>('.ln-prompt p')!,
-      head: main.querySelector<HTMLElement>('.ln-prompt h1')!,
-      board: main.querySelector<HTMLElement>('.ln-board')!,
-      foot: main.querySelector<HTMLElement>('.ln-foot')!,
+      bar: part('.bar'), lead: part('.ln-prompt p'), head: part('.ln-prompt h1'),
+      board: part('.ln-board'), foot: part('.ln-foot'), wait: part('.ln-headstart'),
     };
-    for (const part of Object.values(parts)) if (part) part.style.opacity = '0';
+    const all = Object.values(parts).filter((p): p is HTMLElement => !!p);
+    const show = (p: HTMLElement | null) => { if (p) p.style.opacity = ''; };
+    all.forEach((p) => (p.style.opacity = '0'));
 
-    // Past the slide already (a slow connection or a refresh): show the round as it is.
-    if (at(SLIDE_AT) < 0) {
-      for (const part of Object.values(parts)) if (part) part.style.opacity = '';
-      return;
-    }
+    // Past the glide already (a slow connection or a refresh): show the round as it is.
+    if (at(INTRO.glide.at) < 0) return all.forEach(show);
 
     const layer = document.createElement('div');
     layer.className = 'ln-intro';
-    layer.innerHTML = `<p class="ln-intro-lead">You will be ordering based on:</p>
-      <div class="ln-intro-word" aria-hidden="true"></div>`;
+    layer.innerHTML = `<p class="ln-intro-lead">${esc(INTRO_LEAD)}</p><div class="ln-intro-word" aria-hidden="true"></div>`;
     main.append(layer);
     const lead = layer.querySelector<HTMLElement>('.ln-intro-lead')!;
     const box = layer.querySelector<HTMLElement>('.ln-intro-word')!;
-    lead.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }],
-      { duration: 400, delay: Math.max(0, at(600)), easing: EASE_OUT, fill: 'backwards' });
+    motion.enter(lead, { duration: INTRO.lead.duration, delay: Math.max(0, at(INTRO.lead.at)) });
 
     // The roll: quick at first, slowing to a stop on the real word.
+    const r = INTRO.roll;
+    const when = (i: number) => {
+      const x = i / r.steps;
+      return r.at + r.duration * (0.25 * x + 0.75 * x * x);
+    };
     const others = prompts.map((p) => p.word).filter((w) => w !== word);
-    const steps = 18;
     let last = '';
-    for (let i = 0; i <= steps; i++) {
-      const x = i / steps;
-      const time = SHUFFLE_FROM + SHUFFLE_MS * (0.25 * x + 0.75 * x * x);
-      const final = i === steps;
+    for (let i = 0; i <= r.steps; i++) {
+      const final = i === r.steps;
       let next = word;
-      if (!final) {
-        do next = others[Math.floor(Math.random() * others.length)]; while (next === last && others.length > 1);
-      }
+      if (!final) do next = others[Math.floor(Math.random() * others.length)]; while (next === last && others.length > 1);
       last = next;
-      const gap = final ? 300 : SHUFFLE_MS * (0.25 / steps + 0.75 * (2 * x + 1 / steps) / steps);
-      if (at(time) < -150 && !final) continue;
-      later(time, () => roll(box, next, final, Math.min(160, gap * 0.85), calm));
+      if (!final && at(when(i)) < -150) continue;
+      const step = final ? r.land : Math.min(r.maxStep, (when(i + 1) - when(i)) * 0.85);
+      after(when(i), () => roll(box, next, final, step));
     }
-    later(SHUFFLE_FROM + SHUFFLE_MS, () => say(`You will be ordering based on: ${word}.`));
+    after(r.at + r.duration, () => say(`${INTRO_LEAD} ${word}.`));
 
-    // The glide into the header. Both are centered, so matching the centers and
-    // the font size puts the word exactly where the header's word sits.
-    later(SLIDE_AT, () => {
-      const shown = box.querySelector<HTMLElement>('span:last-child');
-      if (!shown) return;
-      const move = (from: HTMLElement, to: HTMLElement) => {
-        const a = from.getBoundingClientRect();
-        const b = to.getBoundingClientRect();
-        const scale = parseFloat(getComputedStyle(to).fontSize) / parseFloat(getComputedStyle(from).fontSize);
-        return `translate(${b.left + b.width / 2 - (a.left + a.width / 2)}px, ${b.top + b.height / 2 - (a.top + a.height / 2)}px) scale(${scale})`;
-      };
-      const duration = calm ? 1 : SLIDE_MS;
-      box.animate([{ transform: 'none' }, { transform: move(box, parts.head) }], { duration, easing: EASE_MOVE, fill: 'forwards' });
-      lead.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, offset: 0.55 }, { opacity: 0, transform: move(lead, parts.lead) }],
-        { duration, easing: EASE_MOVE, fill: 'forwards' });
-      parts.lead.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: duration * 0.55, easing: EASE_OUT, fill: 'forwards' });
+    // The glide: the word moves into the header's place and size, and the lead
+    // crossfades into "Order them based on:" on the way.
+    after(INTRO.glide.at, () => {
+      if (!parts.head || !parts.lead) return;
+      const g = INTRO.glide.duration;
+      motion.glide(box, parts.head, { duration: g });
+      motion.glide(lead, parts.lead, { duration: g, fade: true });
+      show(parts.lead);
+      motion.enter(parts.lead, { toward: 'none', duration: motion.DURATION.quick, delay: g * 0.55 });
       setTimeout(() => {
-        parts.head.style.opacity = '';
-        parts.lead.style.opacity = '';
+        show(parts.head);
         layer.remove();
-      }, duration);
+      }, motion.calm() ? 0 : g);
     });
 
-    // The board comes in under the word as it settles.
-    later(4700, () => {
-      if (parts.bar) {
-        parts.bar.style.opacity = '';
-        parts.bar.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: EASE_OUT });
-      }
-      parts.board.style.opacity = '';
-      const ends = parts.board.querySelectorAll<HTMLElement>('.ln-end');
-      ends.forEach((e) => e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 150, easing: EASE_OUT, fill: 'backwards' }));
-      parts.board.querySelector('.ln-arrow')?.animate([{ transform: 'scaleX(0)', transformOrigin: 'left' }, { transform: 'scaleX(1)', transformOrigin: 'left' }],
-        { duration: calm ? 1 : 450, delay: 150, easing: EASE_OUT, fill: 'backwards' });
-      parts.board.querySelectorAll<HTMLElement>('.ln-slot').forEach((slot, i) =>
-        slot.animate([{ opacity: 0, transform: calm ? 'none' : 'translateY(18px) scale(0.96)' }, { opacity: 1, transform: 'none' }],
-          { duration: 360, delay: 50 + i * 40, easing: EASE_OUT, fill: 'backwards' }));
-      const count = parts.board.querySelectorAll('.ln-slot').length;
-      parts.foot.style.opacity = '';
-      parts.foot.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 50 + count * 40 + 150, easing: EASE_OUT, fill: 'backwards' });
+    // Under the settling word: the bar, then the cards, or for a guesser the Judge's head start.
+    after(INTRO.board.at, () => {
+      show(parts.bar);
+      if (parts.bar) motion.enter(parts.bar, { toward: 'none' });
+      if (waiting && parts.wait) {
+        show(parts.wait);
+        motion.stagger(parts.wait.children, { step: INTRO.board.step * 2 });
+      } else enterBoard();
     });
   }
 
+  /** The track and cards come in: the ends fade in, the arrow draws, the cards rise one by one, then Ready. */
+  function enterBoard() {
+    const board = el('.ln-board');
+    const foot = el('.ln-foot');
+    if (!board || !foot) return;
+    board.style.opacity = '';
+    foot.style.opacity = '';
+    const settle = INTRO.board.step * 4;
+    board.querySelectorAll('.ln-end').forEach((e) => motion.enter(e, { toward: 'none', delay: settle }));
+    const arrow = board.querySelector('.ln-arrow');
+    if (arrow) motion.draw(arrow, { delay: settle });
+    const landed = motion.stagger(board.querySelectorAll('.ln-slot'), { scale: 0.96, step: INTRO.board.step });
+    motion.enter(foot, { toward: 'none', delay: landed - settle });
+  }
+
+  /** Time's up: the lineups slide off to the left and the reveal comes in from the right. */
   function slideToReveal() {
-    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const shift = calm ? 'none' : 'translateX(-48px)';
     const old = root.querySelector('main');
     fading = true;
-    const done = () => {
+    const next = () => {
       fading = false;
       if (layout !== 'reveal' || !v) return;
       shell();
       render();
-      root.querySelector('main')?.animate(
-        [{ opacity: 0, transform: calm ? 'none' : 'translateX(48px)' }, { opacity: 1, transform: 'none' }],
-        { duration: 380, easing: EASE_OUT });
+      const main = root.querySelector('main');
+      if (main) motion.enter(main, { toward: 'left', distance: 48 });
     };
-    if (!old) return done();
-    old.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: shift }],
-      { duration: 280, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }).finished.then(done, done);
+    if (!old) return next();
+    void motion.exit(old, { toward: 'left', distance: 48 }).then(next);
   }
 
   /** One step of the roll: the old word leaves upward as the new one comes up from below. */
-  function roll(box: HTMLElement, text: string, final: boolean, duration: number, calm: boolean) {
+  function roll(box: HTMLElement, text: string, final: boolean, duration: number) {
+    const calm = motion.calm();
     const out = box.querySelector<HTMLElement>('span:last-child');
     const span = document.createElement('span');
     span.textContent = text;
     box.append(span);
     if (out) {
       out.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: calm ? 'none' : 'translateY(-55%)' }],
-        { duration, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }).finished.then(() => out.remove(), () => {});
+        { duration, easing: motion.EASE.in, fill: 'forwards' }).finished.then(() => out.remove(), () => {});
     }
-    span.animate([{ opacity: 0, transform: calm ? 'none' : 'translateY(55%)' }, { opacity: 1, transform: 'none' }],
-      { duration, easing: EASE_OUT, fill: 'backwards' });
-    // The last word lands with a small settle, so the stop feels deliberate.
-    if (final && !calm) {
-      span.animate([{ transform: 'translateY(55%)', opacity: 0 }, { transform: 'translateY(-6%) scale(1.06)', opacity: 1, offset: 0.6 }, { transform: 'none', opacity: 1 }],
-        { duration: 420, easing: 'cubic-bezier(0.3, 0.7, 0.35, 1)' });
-    }
+    // The last word overshoots a little and settles, so the stop feels deliberate.
+    const frames: Keyframe[] = final && !calm
+      ? [{ opacity: 0, transform: 'translateY(55%)' }, { opacity: 1, transform: 'translateY(-6%) scale(1.06)', offset: 0.6 }, { opacity: 1, transform: 'none' }]
+      : [{ opacity: 0, transform: calm ? 'none' : 'translateY(55%)' }, { opacity: 1, transform: 'none' }];
+    span.animate(frames, { duration, easing: motion.EASE.out, fill: 'backwards' });
   }
 
   // ---------- ordering ----------
@@ -359,10 +338,8 @@ export function lineup(root: HTMLElement): void {
     const s = v!.room;
     const mine = me();
     const now = client.now();
-    return s.phase === 'rank' && mine.playing && !mine.ready && now >= s.started && now < R.deadlineFor(roomRules(), v!.me);
+    return s.phase === 'rank' && mine.playing && !mine.ready && now >= R.startFor(s, v!.me) && now < R.deadline(s);
   };
-  /** Enough of the room for the rules' deadline helpers. */
-  const roomRules = () => v!.room as unknown as R.Room;
 
   function promptHeader() {
     const p = prompts[v!.room.prompt];
@@ -392,21 +369,81 @@ export function lineup(root: HTMLElement): void {
         ${ends(`<ol class="ln-track" aria-label="Your lineup, from ${esc(p.low)} to ${esc(p.high)}">${s.cards.map((_, i) =>
           `<li class="ln-slot"><span class="ln-num" aria-hidden="true">${i + 1}</span></li>`).join('')}</ol>`)}
         <div class="ln-foot"><p class="hint" id="ln-role"></p><button class="btn btn-primary" id="ln-ready" data-do="ready"></button></div>
+        ${headstartPanel()}
       </section>`;
       const slots = [...root.querySelectorAll('.ln-slot')];
       order.forEach((key, i) => {
         slots[i].insertAdjacentHTML('beforeend', `<button class="ln-card" data-key="${esc(key)}" ${fixed.has(key) ? 'data-fixed' : ''}>
           ${portrait(key)}<span class="ln-name">${esc(nameOf(key))}</span><span class="ln-grip" aria-hidden="true">${GRIP}</span></button>`);
       });
+      // Load every picture now, even while the cards are hidden (the intro or the
+      // Judge's head start), so none come in blank.
+      root.querySelectorAll<HTMLImageElement>('.ln-card img').forEach((img) => (img.loading = 'eager'));
       labelCards();
       bindTrack();
       fitRank();
       if (!mine.playing) el('#ln-ready')!.hidden = true;
+      waiting = null;
     } else if (!drag && !held) {
       // Another browser tab (or a resume) may have the newer arrangement.
       if (v!.order.join() !== order.join()) place(v!.order, true);
     }
     status();
+    headstart();
+  }
+
+  // ---------- the Judge's head start ----------
+  //
+  // The Judge starts ordering when the intro ends. Guessers see who the Judge is
+  // and the head-start countdown in the top bar (the same timer as every round).
+  // When it runs out, the panel leaves and the cards come in exactly as they do
+  // after the intro. Everyone's time ends together.
+
+  /** Whether this guesser is waiting out the head start; null until the round's first check. */
+  let waiting: boolean | null = null;
+
+  const inHeadstart = () => {
+    const s = v!.room;
+    return s.judge !== v!.me && me().playing && client.now() < R.guesserStart(s);
+  };
+
+  function headstartPanel() {
+    const s = v!.room;
+    const judge = judgeSeat();
+    if (s.judge === v!.me || !me().playing || !judge) return '';
+    return `<div class="ln-headstart" role="status">
+      <p class="ln-hs-lead">The Judge</p>
+      <p class="ln-hs-name">${esc(judge.name)}</p>
+      <p class="ln-hs-lead">is ordering the cards.</p>
+      <p class="hint">You’re up when the timer hits 0:00. Then order them the way you think ${esc(judge.name)} did.</p>
+    </div>`;
+  }
+
+  /** Show the panel during the head start, and bring the cards in when it ends. */
+  function headstart() {
+    const stage = el('.ln-stage');
+    const panel = el('.ln-headstart');
+    if (!stage || !panel) return;
+    const active = inHeadstart();
+    if (active === waiting) return;
+    const first = waiting === null;
+    waiting = active;
+    const judge = judgeSeat()?.name ?? 'The Judge';
+    if (first) {
+      stage.classList.toggle('is-waiting', active);
+      panel.hidden = !active;
+      if (active) say(`${judge} is the Judge and is ordering the cards. Your turn starts in ${spellDuration(R.guesserStart(v!.room) - client.now())}.`);
+      fitRank();
+      return;
+    }
+    if (active) return;
+    say(`Your turn. You have ${spellDuration(R.RANK_MS)}.`);
+    void motion.exit(panel, { toward: 'up' }).then(() => {
+      panel.hidden = true;
+      stage.classList.remove('is-waiting');
+      fitRank();
+      enterBoard();
+    });
   }
 
   function status() {
@@ -414,7 +451,7 @@ export function lineup(root: HTMLElement): void {
     const mine = me();
     const judge = judgeSeat();
     const now = client.now();
-    const over = now >= R.deadlineFor(roomRules(), v!.me);
+    const over = now >= R.deadline(s);
     const button = el<HTMLButtonElement>('#ln-ready')!;
     const done = mine.ready || over;
     const others = s.players.filter((p) => p.playing && p.id !== v!.me && !p.ready && !p.away);
@@ -626,7 +663,7 @@ export function lineup(root: HTMLElement): void {
       stageKey = key;
       const judge = judgeSeat();
       const rows = [judge, ...s.players.filter((p) => p.playing && p.id !== s.judge)].filter(Boolean) as Seat[];
-      el('#ln-content')!.innerHTML = `<section class="ln-stage ln-reveal" aria-labelledby="ln-word">
+      el('#ln-content')!.innerHTML = `<section class="ln-stage ln-reveal" aria-labelledby="ln-word" style="--flip-ms: ${R.FLIP_ANIM_MS}ms">
         <button class="btn btn-sm btn-ghost ln-skip" data-do="skip" ${s.phase === 'collect' ? 'hidden' : ''}>Skip</button>
         ${promptHeader()}
         ${ends(`<div class="ln-rows">${rows.map((p) => row(p, n)).join('')}</div>`)}
@@ -675,7 +712,7 @@ export function lineup(root: HTMLElement): void {
           void score.offsetWidth;
           score.classList.add('is-pop');
         };
-        if (animate) setTimeout(add, R.FLIP_ANIM_MS * 0.55);
+        if (animate) setTimeout(add, R.FLIP_ANIM_MS * LAND_AT);
         else add();
       }
     }
@@ -688,15 +725,23 @@ export function lineup(root: HTMLElement): void {
     const now = client.now();
     if (layout === 'rank') {
       const mine = me();
-      const myEnd = R.deadlineFor(roomRules(), v!.me);
-      const judge = judgeSeat();
-      const waitingOnJudge = mine.id !== s.judge && (mine.ready || now >= myEnd) && judge && !judge.ready;
-      const end = waitingOnJudge ? R.judgeDeadline(roomRules()) : myEnd;
-      const total = end - s.started;
+      const myEnd = R.deadline(s);
+      const total = myEnd - R.startFor(s, v!.me);
       const timer = el('#countdown');
-      if (timer) {
-        kit.showCountdown(timer, Math.min(total, end - now), total);
-        timer.setAttribute('aria-label', waitingOnJudge ? `${judge!.name}’s time left` : 'Time left');
+      if (timer && inHeadstart()) {
+        // A guesser counts down the Judge's head start: the same timer, but not a deadline.
+        kit.showCountdown(timer, R.guesserStart(s) - now, R.JUDGE_HEADSTART_MS, false);
+        timer.setAttribute('aria-label', 'Time until your turn');
+      } else if (timer) {
+        kit.showCountdown(timer, Math.min(total, myEnd - now), total);
+        timer.setAttribute('aria-label', 'Time left');
+      }
+      headstart();
+      // Guessers go from Waiting to Ordering when the head start ends, on every screen.
+      const headstartRunning = now < R.guesserStart(s);
+      if (headstartRunning !== barWaiting) {
+        barWaiting = headstartRunning;
+        bar();
       }
       // Spoken at 1 minute, 30 and 10 seconds; not every second.
       const left = Math.ceil((myEnd - now) / 1000);
@@ -796,7 +841,7 @@ export function lineup(root: HTMLElement): void {
       case 'copy': return void kit.copyInvite(button, `${location.origin}${location.pathname}?game=lineup&join=${v.room.code}`);
       case 'rules': return dialog(`<h2>How to play</h2>
         <p>Each round has a Judge. Everyone gets the same cards and the same word, like “Aura”, and puts the cards in order from one end to the other.</p>
-        <p>The Judge orders them however they like. Everyone else tries to match the Judge’s order. Guessers get 2 minutes and the Judge gets 2:30. Hit Ready if you finish early.</p>
+        <p>The Judge orders them however they like, and starts ${spellDuration(R.JUDGE_HEADSTART_MS)} before everyone else. Then the others get ${spellDuration(R.RANK_MS)} to match the Judge’s order, and everyone’s time ends together. Hit Ready if you finish early.</p>
         <p>Drag a card to move it, or tap a card and then tap where it should go.</p>
         <p>When time’s up, every lineup is turned over one card at a time. You score a point for each card in the same spot as the Judge’s. The highest score wins the round.</p>`);
       case 'close': return el<HTMLDialogElement>('dialog')!.close();

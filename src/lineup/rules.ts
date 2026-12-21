@@ -2,9 +2,10 @@
  * Lineup game rules. Pure functions over a Room; the host's browser runs them
  * and sends the result to everyone else (see client.ts).
  *
- * A round: everyone gets the same word and cards and orders them at the same
- * time. Guessers have RANK_MS, the Judge has JUDGE_EXTRA_MS more. Then the
- * host collects every lineup and reveals them all at once. A guesser scores
+ * A round: everyone gets the same word and cards. The Judge starts ordering
+ * first, with a JUDGE_HEADSTART_MS head start; the guessers then get RANK_MS,
+ * and everyone's time ends together. Then the host collects every lineup and
+ * reveals them all at once. A guesser scores
  * one point per card in the same slot as the Judge's.
  */
 import { getCategories, categories } from '../categories/catalog.js';
@@ -17,7 +18,8 @@ export const RANK_MS = 120_000;
  * clock starts when it ends, so nobody loses ranking time to it.
  */
 export const INTRO_MS = 5_200;
-export const JUDGE_EXTRA_MS = 30_000;
+/** The Judge starts ordering this long before the guessers. Everyone finishes together. */
+export const JUDGE_HEADSTART_MS = 30_000;
 /** Slack for a submit that was sent right at a deadline. */
 export const GRACE_MS = 3_000;
 /** How long the host waits for lineups before revealing without the missing ones. */
@@ -109,9 +111,11 @@ function seat(id: string, name: string, now: number): Player {
 
 export const host = (r: Room) => r.players[0];
 export const prompt = (r: Room): Prompt => prompts[r.prompt];
-export const guesserDeadline = (r: Room) => r.started + RANK_MS;
-export const judgeDeadline = (r: Room) => r.started + RANK_MS + JUDGE_EXTRA_MS;
-export const deadlineFor = (r: Room, id: string) => (id === r.judge ? judgeDeadline(r) : guesserDeadline(r));
+/** `started` is when the Judge's clock starts; the guessers' starts after the head start. */
+export const guesserStart = (r: Pick<Room, 'started'>) => r.started + JUDGE_HEADSTART_MS;
+export const startFor = (r: Pick<Room, 'started' | 'judge'>, id: string) => (id === r.judge ? r.started : guesserStart(r));
+/** One deadline for everyone. */
+export const deadline = (r: Pick<Room, 'started'>) => guesserStart(r) + RANK_MS;
 export const away = (p: Player, now: number) => now - p.seen >= AWAY_MS;
 /** Characters the chosen series hold. */
 export const poolSize = (series: string[]) => getCategories(series).reduce((n, c) => n + c.characters.length, 0);
@@ -272,7 +276,8 @@ export function move(order: string[], from: number, to: number, fixed: Set<strin
 export function setReady(r: Room, id: string, ready: boolean, now: number): void {
   const p = r.players.find((x) => x.id === id);
   check(p && r.phase === 'rank' && p.playing);
-  if (!ready) check(now <= deadlineFor(r, id), 'Time is up.');
+  check(now >= startFor(r, id) - GRACE_MS, 'Your turn hasn’t started yet.');
+  if (!ready) check(now <= deadline(r), 'Time is up.');
   p.ready = ready;
 }
 
@@ -293,9 +298,8 @@ export function advance(r: Room, now: number): boolean {
   const judge = playing.find((p) => p.id === r.judge);
   if (r.phase === 'rank') {
     if (!judge) return cancel(r, 'The Judge left, so the round was cancelled.'), true;
-    const judgeDone = judge.ready || now > judgeDeadline(r) + GRACE_MS;
-    const othersDone = playing.every((p) => p === judge || p.ready || now > guesserDeadline(r) + GRACE_MS);
-    if (!judgeDone || !othersDone) return false;
+    const timeUp = now > deadline(r) + GRACE_MS;
+    if (!timeUp && !playing.every((p) => p.ready)) return false;
     r.phase = 'collect';
     r.collecting = now;
     return true;
