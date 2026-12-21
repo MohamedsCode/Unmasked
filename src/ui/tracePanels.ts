@@ -3,6 +3,8 @@ import { pool, type View } from '../trace/rules';
 import { portraitInner } from './grid';
 import { esc } from './util';
 
+/** Smallest board the size slider allows (or the whole pool, if smaller). */
+export const MIN_SIZE = 24;
 export const nameOf = (key: string) => esc(lookupCharacter(key)?.name ?? '');
 export const portrait = (key: string) => portraitInner(lookupCharacter(key)!);
 const players = (v: View) => v.players.filter(p => p.id !== v.giver);
@@ -35,9 +37,9 @@ export function roster(v: View, lobby = false) {
 
 export function lobby(v: View) {
   const max = pool(v.series).length - 1;
+  const min = Math.min(MIN_SIZE, max);
   const size = Math.min(max, v.size);
-  const presets = [12,24,36,50].filter(n => n <= max);
-  if (max < 50 && !presets.includes(max)) presets.push(max);
+  const pct = max > min ? (size - min) / (max - min) * 100 : 100;
   const waiting = v.players.length < 2 ? 'Invite a friend to start.' :
     v.players.some(p => p.away) ? 'Waiting for players to reconnect…' : '';
   const disabled = host(v) ? '' : 'disabled';
@@ -57,11 +59,10 @@ export function lobby(v: View) {
         <img alt="" src="${esc(categoryPoster(c) ?? '')}" class="toggle-poster">
         <span class="toggle-copy">${esc(c.name)}<small>${c.characters.length} characters</small></span>
       </button>`).join('')}</div>
-      <div class="tr-kicker">Board size <span>${size} characters</span></div>
-      ${host(v) ? `<div class="tr-sizes">${presets.map(n => `<button class="btn" data-do="size" data-value="${n}"
-        aria-pressed="${size === n}">${n}</button>`).join('')}
-        <label class="tr-custom">Custom<input class="field" type="number" inputmode="numeric" aria-label="Custom board size" min="2" max="${max}" value="${size}" id="custom"></label>
-      </div>` : ''}
+      <div class="tr-size">
+        <label class="tr-kicker" for="size">Board size <span><b id="size-value">${size}</b> characters</span></label>
+        ${host(v) ? `<input id="size" class="range" type="range" min="${min}" max="${max}" value="${size}" style="--pct: ${pct}%">` : ''}
+      </div>
       ${size === max ? '<p class="tr-help">One character is reserved for clues.</p>' : ''}
       ${host(v) ? `${waiting ? '<p class="tr-help">' + waiting + '</p>' : ''}<button class="btn btn-primary btn-wide" data-do="start" ${waiting ? 'disabled' : ''}>Start game</button>` :
       `<p class="tr-help">Waiting for ${names(v,v.players[0].id)} to start.</p>`}

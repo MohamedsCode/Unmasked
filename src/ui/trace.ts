@@ -11,6 +11,8 @@ import { esc } from './util';
 
 type Direction = Command['direction'];
 const noteKey = 'trace:notes';
+/** The board size slider catches on multiples of this. */
+const SNAP = 12;
 const primary = (action: string, text: string, disabled = false) =>
   `<button class="btn btn-primary" data-do="${action}" ${disabled ? 'disabled' : ''}>${text}</button>`;
 
@@ -20,6 +22,8 @@ export function trace(root: HTMLElement) {
   let guessing = false, inspect = false;
   let searchText = '', filter = '', pickerScroll = 0;
   let submitting = false;
+  let dragging = false, holding = 0;
+  const caught = new Set<number>();
   let notes = new Set<string>();
   const cards = new Map<string, HTMLButtonElement>();
   const el = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
@@ -101,12 +105,16 @@ export function trace(root: HTMLElement) {
     el('#round-label').textContent = layout === 'board' ? (v.phase === 'pick' ? (giver(v) ? 'Pick a secret' : 'Get ready') : 'Turn ' + turn(v)) : '';
     if (layout !== 'board') {
       const focused = document.activeElement as HTMLElement;
-      const selector = focused.id === 'custom' || focused.id === 'giver' ? '#' + focused.id :
+      const selector = focused.id === 'size' || focused.id === 'giver' ? '#' + focused.id :
         focused.dataset.value ? '[data-value="' + CSS.escape(focused.dataset.value) + '"]' : '';
-      const editing = focused.id === 'custom' && (focused as HTMLInputElement).value;
+      // Mid-drag, keep the value the host is sliding to rather than the last one sent.
+      const editing = focused.id === 'size' && dragging && (focused as HTMLInputElement).value;
       el('#trace-content').innerHTML = layout === 'lobby' ? lobby(v) : result(v);
       if (!changedLayout && selector) {
-        if (editing && el('#custom')) el<HTMLInputElement>('#custom').value = editing;
+        if (editing && el('#size')) {
+          el<HTMLInputElement>('#size').value = editing;
+          onSize(el<HTMLInputElement>('#size'));
+        }
         el(selector)?.focus({ preventScroll: true });
       }
       if (layout === 'result' && changedLayout) {
@@ -215,7 +223,38 @@ export function trace(root: HTMLElement) {
   root.addEventListener('error', e => {
     if (e.target instanceof HTMLImageElement) e.target.remove();
   }, true);
+  // Board size slider: while dragging, the thumb catches on multiples of 12 when it comes near one.
+  // Each mark catches once per drag, so sliding back to a nearby value is never fought.
+  root.addEventListener('pointerdown', e => {
+    if ((e.target as Element).id !== 'size') return;
+    dragging = true;
+    holding = 0;
+    caught.clear();
+  });
+  const release = () => { dragging = false; };
+  window.addEventListener('pointerup', release);
+  window.addEventListener('pointercancel', release);
+  function onSize(field: HTMLInputElement) {
+    const min = +field.min, max = +field.max;
+    let n = +field.value;
+    if (dragging) {
+      // Near = within ~8px of the mark, but at least 2 and at most 3 values.
+      const near = Math.min(3, Math.max(2, Math.round(8 * (max - min) / (field.clientWidth || 1))));
+      const mark = Math.round(n / SNAP) * SNAP;
+      const inZone = Math.abs(n - mark) <= near && mark >= min && mark <= max;
+      if (holding && (!inZone || mark !== holding)) holding = 0;
+      if (inZone && !caught.has(mark)) {
+        caught.add(mark);
+        holding = mark;
+      }
+      if (holding) n = holding;
+      field.value = String(n);
+    }
+    field.style.setProperty('--pct', (max > min ? (n - min) / (max - min) * 100 : 100) + '%');
+    el('#size-value').textContent = String(n);
+  }
   root.addEventListener('input', e => {
+    if ((e.target as Element).id === 'size') onSize(e.target as HTMLInputElement);
     if ((e.target as Element).closest('#tools')) {
       searchText = el<HTMLInputElement>('#tools input').value;
       filter = el<HTMLSelectElement>('#tools select').value;
@@ -225,15 +264,10 @@ export function trace(root: HTMLElement) {
   root.addEventListener('change', e => {
     const field = e.target as HTMLInputElement;
     if (field.id === 'giver') void client.send({ action: 'giver', value: field.value });
-    if (field.id === 'custom') {
-      const n = Math.min(Number(field.max), Math.max(2, Math.floor(+(field.value || v.size))));
-      field.value = String(n);
-      void client.send({ action: 'size', value: field.value });
-    }
+    if (field.id === 'size' && +field.value !== v.size) void client.send({ action: 'size', value: field.value });
   });
   window.addEventListener('keydown', e => {
     if (!layout || el<HTMLDialogElement>('dialog').open || submitting) return;
-    if (e.key === 'Enter' && e.target === el('#custom')) (e.target as HTMLElement).blur();
     if (e.key === 'Escape' && guessing) {
       guessing = false;
       chosen = '';
@@ -300,7 +334,7 @@ export function trace(root: HTMLElement) {
           board();
         }
         return;
-      case 'start': case 'size': case 'category': case 'lobby': return client.send({ action, value });
+      case 'start': case 'category': case 'lobby': return client.send({ action, value });
       default: return;
     }
     board();

@@ -1,6 +1,5 @@
 import { fillGrid, portraitInner } from './grid';
 import { categoryGroups, categoryPoster, getCategories, lookupCharacter, type Category, type Character } from '../categories';
-import { allocate } from '../game/board';
 import type { Player, Room } from '../game/room';
 import { canStartPicking, canStartPlaying } from '../game/room';
 import type { AnySession, View } from '../game/session';
@@ -52,7 +51,10 @@ export class RoomScreen {
     let resizeFrame = 0;
     addEventListener('resize', () => {
       cancelAnimationFrame(resizeFrame);
-      resizeFrame = requestAnimationFrame(() => this.fitGrid());
+      resizeFrame = requestAnimationFrame(() => {
+        this.fitLobby();
+        this.fitGrid();
+      });
     });
     // Board size slider: preview while dragging, commit on release.
     root.addEventListener('input', (e) => this.onLimitInput(e, false));
@@ -74,7 +76,39 @@ export class RoomScreen {
     if (room?.phase === 'lobby') prefetch(getCategories(room.categoryIds));
     this.updateHint(v, room);
     this.updateGrid(v, room);
+    this.fitLobby();
     this.fitGrid();
+  }
+
+  /**
+   * Keep the whole lobby on one screen. Step by step, until the page no longer
+   * scrolls: shrink the category tiles (down to LOBBY_TILE_MIN), then tighten
+   * the spacing, then drop the character counts inside the tiles, then the
+   * setup title. If nothing fits, the page scrolls at the most compact step.
+   */
+  private fitLobby(): void {
+    const lobby = this.top.querySelector<HTMLElement>('.lobby');
+    if (!lobby) return;
+    const page = document.documentElement;
+    const set = (h: number) => lobby.style.setProperty('--tile', `${h}px`);
+    const fits = () => page.scrollHeight <= innerHeight;
+    for (const step of [0, 1, 2, 3]) {
+      lobby.classList.toggle('is-tight', step >= 1);
+      lobby.classList.toggle('is-tighter', step >= 2);
+      lobby.classList.toggle('is-tightest', step >= 3);
+      let lo = LOBBY_TILE_MIN;
+      let hi = LOBBY_TILE_MAX;
+      set(hi);
+      if (fits()) return;
+      while (hi - lo > 1) {
+        const mid = (lo + hi) >> 1;
+        set(mid);
+        if (fits()) lo = mid;
+        else hi = mid;
+      }
+      set(lo);
+      if (fits()) return;
+    }
   }
 
   /**
@@ -204,7 +238,7 @@ export class RoomScreen {
              <span class="limit-value"><strong>${size}</strong> of ${total}</span>
            </div>
            <input id="limit" class="range" type="range" min="${Math.min(MIN_BOARD, total)}" max="${total}" value="${size}" data-total="${total}" style="--pct: ${rangePct(size, Math.min(MIN_BOARD, total), total)}%" />
-           <p class="hint limit-split">${esc(splitText(chosen, size))}</p>
+           <p class="hint limit-split">${LIMIT_NOTE}</p>
            <button class="btn btn-primary btn-wide" data-act="start-picking" ${canStartPicking(room) ? '' : 'disabled'}>Start game ${icons.arrow}</button>
          </div>`
       : `<div class="lobby-summary">
@@ -212,7 +246,7 @@ export class RoomScreen {
            <ul class="toggles">${chosen.map(c => `<li>${icons.check}${esc(c.name)}</li>`).join('')}</ul>
            <div class="lobby-block">
              <div class="limit-head">Character limit <span class="limit-value"><strong>${size}</strong> of ${total}</span></div>
-             <p class="hint">${esc(splitText(chosen, size))}</p>
+             <p class="hint">${LIMIT_NOTE}</p>
            </div>
          </div>
          <p class="lobby-action hint" role="status">Waiting for ${esc(room.host.name)} to start.</p>`;
@@ -400,7 +434,6 @@ export class RoomScreen {
     if (!room) return;
     el.style.setProperty('--pct', `${rangePct(value, Number(el.min), total)}%`);
     el.parentElement!.querySelector('.limit-value strong')!.textContent = String(value);
-    el.parentElement!.querySelector('.limit-split')!.textContent = splitText(getCategories(room.categoryIds), value);
     if (commit) this.session.setLimit(value);
   }
 
@@ -526,13 +559,12 @@ function boardSize(room: Room, total: number): number {
   return Math.min(room.limit ?? total, total);
 }
 
-/** How a board of `size` splits across categories, e.g. "15 from each category". */
-function splitText(cats: Category[], size: number): string {
-  if (cats.length < 2) return size === cats[0]?.characters.length ? 'Every character' : `${size} picked at random`;
-  const counts = allocate(cats.map((c) => c.characters.length), size);
-  if (counts.every((n) => n === counts[0])) return `${counts[0]} from each category, picked at random`;
-  return cats.map((c, i) => `${c.name} ${counts[i]}`).join(' · ');
-}
+/** Shown under the character limit. */
+const LIMIT_NOTE = 'Picked at random, evenly from each category.';
+
+/** Lobby category tiles shrink toward this height to fit the screen; 44px keeps them easy to tap. */
+const LOBBY_TILE_MAX = 102;
+const LOBBY_TILE_MIN = 44;
 
 const prefetched = new Set<string>();
 const PREFETCH_CAP = 120;

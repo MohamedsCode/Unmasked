@@ -3,7 +3,7 @@
 .trace .link { text-decoration-color: var(--accent); }
 .trace .field:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #82ddbe22; }
 .tr { width: min(1280px, 100% - 48px); margin: auto; padding-bottom: 48px; }
-.tr header, .tr-kicker, .tr-person, .tr-sizes, .tr-filter, .tr-directions, .tr-confirm, .tr-clue, .tr-scores {
+.tr header, .tr-kicker, .tr-person, .tr-filter, .tr-directions, .tr-confirm, .tr-clue, .tr-scores {
   display: flex; align-items: center; gap: 10px;
 }
 .tr header { padding: 18px 0; gap: 6px; }
@@ -26,8 +26,8 @@
 .tr small, .tr-help, .tr-status { color: #aaaab3; font-weight: 400; font-size: 13px; }
 .tr .tr-help { margin: 0; }
 .tr [aria-pressed=true]:is(.toggle,.btn) { background: #82ddbe13; border-color: var(--accent); color: var(--accent); }
-.tr-sizes .field { max-width: 104px; }
-.tr-custom { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--fg-2); }
+.tr-size .range { margin: 0; }
+.trace .range:is(:hover,:active)::-webkit-slider-thumb { box-shadow: 0 1px 3px rgba(0,0,0,.6), 0 0 0 6px #82ddbe33; }
 .tr [data-do=category]:disabled { cursor: default; }
 .tr .card.is-picked .portrait { box-shadow: 0 0 0 3px #82ddbe50; }
 .tr .card.is-picked .portrait::before {
@@ -37,7 +37,6 @@
 }
 .tr .tr-kicker, .tr-help { overflow-wrap: anywhere; }
 .tr-person .tr-status { flex-shrink: 0; }
-.tr-sizes { flex-wrap: wrap; }
 .tr-filter .field { text-overflow: ellipsis; }
 .tr .tr-missed .portrait::before {
   content: '×'; position: absolute; z-index: 1; top: 4px; right: 4px;
@@ -51,7 +50,6 @@
 .tr-dialog p { margin: 12px 0; font-size: 15px; color: var(--fg-2); }
 .tr .link { min-height: 44px; }
 .tr .tr-error:not(:empty) { position: sticky; top: 0; z-index: 5; }
-.tr-sizes .btn { flex: 1; padding: 0 10px; }
 .tr-play { grid-template-columns: minmax(0,1fr) 328px; }
 .tr-play aside { grid-column: 2; grid-row: 1; position: sticky; top: 16px; padding: 20px; max-height: calc(100dvh - 32px); overflow: auto; }
 .tr-play section { grid-column: 1; grid-row: 1; min-width: 0; }
@@ -98,10 +96,6 @@
   .tr-series .toggle { padding: 0 3px 0 0; font-size: 12px; gap: 5px; }
   .tr-series small { font-size: 11px; }
   .tr-series .toggle-poster { width: 36px; }
-  .tr-sizes { gap: 6px; flex-wrap: wrap; }
-  .tr-custom { flex: 1 0 100%; justify-content: space-between; }
-  .tr-sizes .btn { padding: 0 6px; }
-  .tr-sizes .field { padding: 0 5px; width: 62px; }
   .tr-play aside { z-index: 3; top: 0; margin-bottom: 12px; padding: 8px 12px; background: #151518; overflow: visible; }
   .tr-play .tr-people { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
   .tr-play .tr-person { min-height: 26px; min-width: 0; font-size: 12px; gap: 4px; }
