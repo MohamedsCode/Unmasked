@@ -12,6 +12,11 @@ const games = [
     description: 'One player picks a secret character and drops clues like “similar to Gojo”. Everyone else races to guess who it is.',
     action: 'Play',
   },
+  {
+    id: 'lineup', players: '2–5 players',
+    description: 'Everyone puts the same cards in order by a word like “Aura”. Score a point for every card you place where the Judge did.',
+    action: 'Play',
+  },
 ];
 
 const people = `<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
@@ -36,12 +41,6 @@ export function renderGames(root: HTMLElement): void {
               </div>
             </div>
           </a>`).join('')}
-        <div class="game-card soon" aria-disabled="true">
-          <div class="game-art"><img src="/soon.svg" alt=""></div>
-          <div class="game-body">
-            <h2 class="game-logo">coming soon<span aria-hidden="true">.</span></h2>
-          </div>
-        </div>
       </div>
     </main>`;
 }

@@ -1,5 +1,6 @@
 import { normalizeCode } from '../game/protocol';
 import { playerName } from '../game/validation';
+import type { Game } from './kit';
 
 const NAME_KEY = 'unmasked:name';
 
@@ -8,15 +9,21 @@ export interface HomeHandlers {
   join(name: string, code: string): void;
 }
 
-export function renderHome(root: HTMLElement, h: HomeHandlers, error = '', trace = false): void {
+const TAGLINES: Record<Game, string> = {
+  unmasked: 'Two players. One secret character each. Talk it out.',
+  trace: '2\u20135 players. Follow the clues. Be first to name the character.',
+  lineup: '2\u20135 players. Order the cards the way the Judge would.',
+};
+
+export function renderHome(root: HTMLElement, h: HomeHandlers, error = '', game: Game = 'unmasked'): void {
   const inviteCode = normalizeCode(new URLSearchParams(location.search).get('join') ?? '');
   const savedName = localStorage.getItem(NAME_KEY) ?? '';
 
   root.innerHTML = `
-    <main class="home ${trace ? 'trace' : ''}">
+    <main class="home ${game === 'unmasked' ? '' : game}">
       <a class="games-back" href="./">← All games</a>
-      <h1 class="wordmark">${trace ? 'trace' : 'unmasked'}<span class="wordmark-dot">.</span></h1>
-      <p class="tagline">${trace ? '2\u20135 players. Follow the clues. Be first to name the character.' : 'Two players. One secret character each. Talk it out.'}</p>
+      <h1 class="wordmark">${game}<span class="wordmark-dot">.</span></h1>
+      <p class="tagline">${TAGLINES[game]}</p>
       <form class="home-form panel" novalidate>
         <label class="label" for="name">Your name</label>
         <input id="name" class="field" maxlength="20" autocomplete="nickname" spellcheck="false" required />
@@ -93,7 +100,7 @@ export function renderHome(root: HTMLElement, h: HomeHandlers, error = '', trace
       actions.hidden = false;
       errEl.textContent = '';
       form.querySelector<HTMLButtonElement>('[data-act=create]')!.focus();
-      history.replaceState(null, '', trace ? '?game=trace' : '?game=unmasked');
+      history.replaceState(null, '', '?game=' + game);
     }
   });
 

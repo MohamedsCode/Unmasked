@@ -49,7 +49,7 @@ export function trace(root: HTMLElement) {
         history.replaceState(null, '', '?game=trace&join=' + code);
         enter(name, code);
       },
-    }, message, true);
+    }, message, 'trace');
   }
 
   function update(next: View) {
@@ -98,7 +98,7 @@ export function trace(root: HTMLElement) {
           <aside class="panel"><div id="info" aria-live="polite"></div><div id="actions"></div></aside>
           <section><div id="tools"></div><div class="grid" role="group" aria-label="Characters"></div></section>
         </div>` : ''}</div>
-        <dialog class="tr-dialog"></dialog>
+        <dialog class="dialog"></dialog>
       </main>`;
       window.scrollTo(0,0);
     }

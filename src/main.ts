@@ -45,6 +45,9 @@ const query = new URLSearchParams(location.search);
 if (query.get('game') === 'trace') {
   document.title = 'Trace';
   void import('./ui/trace').then(({ trace }) => trace(root));
+} else if (query.get('game') === 'lineup') {
+  document.title = 'Lineup';
+  void import('./ui/lineup').then(({ lineup }) => lineup(root));
 } else if (query.has('join') || query.get('game') === 'unmasked') {
   document.title = 'Unmasked';
   const resumed = resumeSession(events);

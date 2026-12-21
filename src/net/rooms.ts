@@ -1,7 +1,7 @@
 import Peer, { type DataConnection } from 'peerjs';
-import { wire, type Packet } from './protocol';
+import type { z } from 'zod';
 
-type Events = {
+type Events<Packet> = {
   ready(): void;
   taken(): void;
   receive(from: string, packet: Packet): void;
@@ -9,13 +9,15 @@ type Events = {
   close(id: string): void;
 };
 
-// Lobby and referee connections have separate peer IDs. A guess is sent to
-// exactly one ID and is never forwarded through another player's browser.
-export class Links {
+// PeerJS connections for the room-based games (Trace, Lineup). Every message is
+// checked against the game's wire schema; anything else closes the connection.
+// In Trace, lobby and referee connections have separate peer IDs. A guess is
+// sent to exactly one ID and is never forwarded through another player's browser.
+export class Links<Packet> {
   private peer: Peer;
   private connections = new Map<string, DataConnection>();
   private stopped = false;
-  constructor(id: string, private events: Events) {
+  constructor(id: string, private events: Events<Packet>, private wire: z.ZodType<Packet>) {
     const peer = this.peer = new Peer(id, { debug: 0 });
     peer.on('open', () => !this.stopped && events.ready());
     peer.on('connection', conn => this.bind(conn, false));
@@ -60,7 +62,7 @@ export class Links {
     });
     conn.on('data', data => {
       if (!current()) return;
-      const parsed = wire.safeParse(data);
+      const parsed = this.wire.safeParse(data);
       if (parsed.success) this.events.receive(id, parsed.data);
       else conn.close();
     });

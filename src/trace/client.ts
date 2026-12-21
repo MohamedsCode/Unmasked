@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { randomCode, randomId } from '../game/protocol';
 import { apply, create, expire, RuleError, view, type Room, type View } from './rules';
 import { accept, hostPeer, playerPeer, Referee, restore, snapshot, wire, type Move, type Packet, type Decision } from './protocol';
-import { Links } from './links';
+import { Links } from '../net/rooms';
 
 const storage = 'trace:peer:v1';
 const seatId = (peer: string) => peer.replace(/^trace-seat-/, '');
@@ -17,7 +17,7 @@ export class Client {
   private me = '';
   private name = '';
   private room?: Room;
-  private links?: Links;
+  private links?: Links<Packet>;
   private referee = new Referee();
   private picks: string[] = [];
   private timer = 0;
@@ -81,7 +81,7 @@ export class Client {
     this.links?.destroy();
     const lobby = hostPeer(this.code);
     const local = this.hosting ? lobby : playerPeer(this.me);
-    const links: Links = this.links = new Links(local, {
+    const links: Links<Packet> = this.links = new Links<Packet>(local, {
       ready: () => {
         if (!this.hosting) return links.dial(lobby);
         this.error('');
@@ -105,7 +105,7 @@ export class Client {
         if (peer === local) return this.retry(1400);
         if (peer === lobby && !this.hosting && this.room) this.error('Reconnecting to the host…');
       },
-    });
+    }, wire);
   }
 
   private retry(delay: number) {

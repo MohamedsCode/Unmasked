@@ -30,7 +30,6 @@
 .tr-selecting .card:not(:disabled):hover img { filter: none; }
 .tr #tools:has(+ .tr-selecting) #count { color: var(--accent); }
 .tr .tr-selecting .card:disabled { cursor: not-allowed; }
-.tr-dialog p { margin: 12px 0; font-size: 15px; color: var(--fg-2); }
 .tr .link { min-height: 44px; }
 .tr .tr-error:not(:empty) { position: sticky; top: 0; z-index: 5; }
 .tr-play { grid-template-columns: minmax(0,1fr) 328px; }
@@ -53,10 +52,6 @@
 #actions .btn { padding: 0 10px; flex: 1; white-space: normal; line-height: 1.25; font-size: 14px; }
 #actions .btn-ghost { flex: none; }
 #actions .tr-clue, #actions p { margin: 0; font-size: 14px; }
-.tr-dialog { width: min(400px, 94vw); max-height: 85dvh; border: 1px solid var(--line-strong); border-radius: 14px; padding: 24px; color: var(--fg); background: var(--panel); overflow-wrap: anywhere; }
-.tr-dialog::backdrop { background: #000a; }
-.tr-dialog h2 { margin: 0 0 16px; }
-.tr-dialog .btn { margin-top: 10px; }
 .tr-result { max-width: 440px; margin: auto; text-align: center; overflow-wrap: anywhere; }
 .tr-result .tr-kicker, .tr-scores { justify-content: center; }
 .tr-result h1 { margin: 12px 0 20px; line-height: 1.1; font-size: 38px; letter-spacing: -.04em; outline: none; }

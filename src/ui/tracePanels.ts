@@ -15,7 +15,7 @@ export const giver = (v: View) => v.me === v.giver;
 export const missed = (v: View) => v.players.some(p => p.id === v.me && p.missed);
 export const turn = (v: View) => v.clues.length + Number(v.phase === 'clue');
 const roleMenu = (v: View) => kit.selectField('giver', v.phase === 'result' ? 'Next clue giver' : 'Clue giver',
-  v.players.map(p => ({ value: p.id, label: p.name, selected: p.id === v.giver })), host(v));
+  v.players.map(p => ({ value: p.id, label: p.name, selected: p.id === v.giver })), host(v), v.phase === 'lobby');
 /** Wires a kit control to the click handler in trace.ts: data-do, plus data-value. */
 export const act: kit.Act = (action, value) => `data-do="${action}"${value ? ` data-value="${esc(value)}"` : ''}`;
 

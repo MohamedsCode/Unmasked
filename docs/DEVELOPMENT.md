@@ -21,7 +21,19 @@ The host registers a room peer ID and manages settings, seats, scores and the pu
 
 Refresh in the same tab to reconnect. Active peers exchange heartbeats and reserve disconnected seats for about 30 seconds. A departing host hands the room to the next player. Losing the clue giver ends the round. If everyone leaves, no server retains a room. Use fresh tabs for testing since duplicating a tab can copy its session.
 
-See `src/trace/links.ts` for transport, `src/trace/protocol.ts` for wire validation and verdicts, `src/trace/client.ts` for session management and `src/trace/rules.ts` for game rules. Both games use `src/ui/grid.ts` and `src/game/marks.ts`.
+See `src/net/rooms.ts` for transport (shared with Lineup), `src/trace/protocol.ts` for wire validation and verdicts, `src/trace/client.ts` for session management and `src/trace/rules.ts` for game rules. Both games use `src/ui/grid.ts` and `src/game/marks.ts`.
+
+## Lineup
+
+Open `/?game=lineup`. Lineup has 2–5 players and uses the same PeerJS room setup as Trace: the host's browser holds the room and runs the rules, and everyone else connects only to the host.
+
+Each round, everyone gets the same random word and 6–10 cards, and orders them at the same time. Guessers get 2 minutes and the Judge gets 2:30. A lineup stays in its player's browser until everyone is ready or out of time. Only then does it go to the host, which reveals them all at once. The host sends one reveal time on its own clock, and each browser works out its offset from the host's pings, so the cards flip in step on every screen.
+
+- `src/lineup/prompts.ts`: the words, their end labels and which end is flattering. Add a word by appending to the list. Don't reorder them, because their index is sent between players.
+- `src/lineup/rules.ts`: phases, dealing, scoring and timing, plus the protected characters (Yuta, Sukuna and Yoru always sit at the flattering end and can't be moved). Unit tested.
+- `src/lineup/protocol.ts`: wire validation and what the host shares.
+- `src/lineup/client.ts`: connections, the clock offset and submitting when time is up.
+- `src/ui/lineup.ts`: the screens, including drag, tap and keyboard ordering, and the reveal.
 
 ## Deploy (Vercel)
 

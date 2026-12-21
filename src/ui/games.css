@@ -1,6 +1,6 @@
 ﻿.unmasked { --ink: var(--accent-hi); }
 .trace { --ink: var(--accent); }
-.soon { --ink: #a99bff; }
+.lineup { --ink: var(--accent); }
 
 .games {
   width: min(1120px, 100% - 48px);
@@ -99,7 +99,7 @@
 .games-back:hover { color: white; }
 
 @media (hover: hover) and (pointer: fine) {
-  .game-card:not(.soon):hover { box-shadow: 0 0 0 1px var(--ink), var(--shadow-lg); }
+  .game-card:hover { box-shadow: 0 0 0 1px var(--ink), var(--shadow-lg); }
   .game-card:hover .game-cta { color: var(--ink); }
   .game-card:hover .game-cta span { transform: translateX(3px); }
 }

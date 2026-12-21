@@ -20,7 +20,11 @@ Shared parts come from [`src/ui/kit.ts`](../src/ui/kit.ts). Never hand-write the
 | Category tiles | `categoryPicker()` for the host, `categorySummary()` for everyone else |
 | Sliders | `slider()` and `showSlider()`; `snapSlider()` to catch on round numbers |
 | Start | `startControls()`, `startButton()`, `waitingFor()` |
-| Dropdowns | `selectField()` |
+| Dropdowns | `selectField()`; pass `inline` to put the label beside it |
+| Round timers | `countdown()` and `showCountdown()`: amber at 0:30, red at 0:10 |
+| Fitting other screens | `fitValue()`: the largest size of a CSS variable at which the page doesn't scroll |
+| Dialogs | a `<dialog class="dialog">` with an `h2`, text and a Close button |
+| Screen reader messages | a `<p class="sr-only" role="status">` |
 
 Each game wires controls to its click handler through an `Act` function (Unmasked uses `data-act`, Trace uses `data-do`). If a game needs a part the kit doesn't have, add it to the kit, build it the Unmasked way, and use it from there.
 

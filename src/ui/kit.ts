@@ -13,7 +13,7 @@ import { categoryGroups, categoryPoster, type Category } from '../categories';
 import { icons } from './icons';
 import { esc, initials } from './util';
 
-export type Game = 'unmasked' | 'trace';
+export type Game = 'unmasked' | 'trace' | 'lineup';
 
 /**
  * Builds the attributes that wire a control to its game's click handler,
@@ -190,9 +190,9 @@ export const startControls = (sliderHtml: string, note: string, button: string) 
 
 export interface Option { value: string; label: string; selected: boolean }
 
-/** A labelled dropdown, e.g. Trace's clue giver. */
-export const selectField = (id: string, label: string, options: Option[], enabled: boolean) =>
-  `<label class="select-field">${label}<select class="field" id="${id}" ${enabled ? '' : 'disabled'}>${options.map((o) =>
+/** A labelled dropdown, e.g. Trace's clue giver. `inline` puts the label beside it. */
+export const selectField = (id: string, label: string, options: Option[], enabled: boolean, inline = false) =>
+  `<label class="select-field${inline ? ' is-inline' : ''}">${label}<select class="field" id="${id}" ${enabled ? '' : 'disabled'}>${options.map((o) =>
     `<option value="${esc(o.value)}" ${o.selected ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select></label>`;
 
 /** The primary start button. `attrs` wires it up, e.g. act('start'). */
@@ -223,6 +223,41 @@ export const lobbyLayout = (o: LobbyOptions) => `<div class="lobby">
     </section>
   </div>`;
 
+/**
+ * A round timer: m:ss plus a bar that drains. Update it with showCountdown().
+ * It turns amber at 30 seconds and red, with a pulse, at 10.
+ */
+export const countdown = (id = 'countdown') =>
+  `<div class="countdown" id="${id}" role="timer" aria-label="Time left"><span class="countdown-time">0:00</span><span class="countdown-track" aria-hidden="true"><span class="countdown-fill"></span></span></div>`;
+
+export function showCountdown(el: HTMLElement, msLeft: number, totalMs: number): void {
+  const s = Math.max(0, Math.ceil(msLeft / 1000));
+  el.querySelector('.countdown-time')!.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  el.style.setProperty('--left', String(Math.min(1, Math.max(0, msLeft / totalMs))));
+  el.classList.toggle('is-warn', s <= 30 && s > 10);
+  el.classList.toggle('is-danger', s <= 10);
+}
+
+/**
+ * Find the largest value of a CSS variable (between lo and hi) at which the
+ * page doesn't scroll, and set it. Returns false if even `lo` doesn't fit.
+ */
+export function fitValue(el: HTMLElement, prop: string, lo: number, hi: number): boolean {
+  const page = document.documentElement;
+  const set = (n: number) => el.style.setProperty(prop, `${n}px`);
+  const fits = () => page.scrollHeight <= innerHeight;
+  set(hi);
+  if (fits()) return true;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    set(mid);
+    if (fits()) lo = mid;
+    else hi = mid;
+  }
+  set(lo);
+  return fits();
+}
+
 /** Category tiles shrink toward this height to fit the screen; 44px keeps them easy to tap. */
 const TILE_MAX = 102;
 const TILE_MIN = 44;
@@ -236,24 +271,10 @@ const TILE_MIN = 44;
  */
 export function fitLobby(lobby: HTMLElement | null): void {
   if (!lobby) return;
-  const page = document.documentElement;
-  const set = (h: number) => lobby.style.setProperty('--tile', `${h}px`);
-  const fits = () => page.scrollHeight <= innerHeight;
   for (const step of [0, 1, 2, 3]) {
     lobby.classList.toggle('is-tight', step >= 1);
     lobby.classList.toggle('is-tighter', step >= 2);
     lobby.classList.toggle('is-tightest', step >= 3);
-    let lo = TILE_MIN;
-    let hi = TILE_MAX;
-    set(hi);
-    if (fits()) return;
-    while (hi - lo > 1) {
-      const mid = (lo + hi) >> 1;
-      set(mid);
-      if (fits()) lo = mid;
-      else hi = mid;
-    }
-    set(lo);
-    if (fits()) return;
+    if (fitValue(lobby, '--tile', TILE_MIN, TILE_MAX)) return;
   }
 }
