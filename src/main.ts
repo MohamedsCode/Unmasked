@@ -51,10 +51,6 @@ if (query.get('game') === 'trace') {
   if (resumed) enter(resumed);
   else showHome();
 } else {
-  // Older room links saved their session at the site root.
-  const resumed = resumeSession(events);
-  if (resumed) {
-    document.title = 'Unmasked';
-    enter(resumed);
-  } else renderGames(root);
+  // Back must always land on the hub, even when this tab has a saved game.
+  renderGames(root);
 }

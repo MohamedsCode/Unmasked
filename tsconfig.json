@@ -12,5 +12,5 @@
     "rewriteRelativeImportExtensions": true,
     "types": ["vite/client", "node"]
   },
-  "include": ["src", "api/trace.ts", "vite.config.ts"]
+  "include": ["src"]
 }

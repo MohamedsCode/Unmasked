@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { apply, create, expire, pool, view, type Command, type Room } from './rules';
-import { serve, type Store } from './service';
+import { apply, create, expire, pool, view, type Command } from './rules';
+import { accept, Referee, restore, snapshot, wire } from './protocol';
 
 function setup(n: number) {
   const tokens = Array.from({ length: 6 }, () => crypto.randomUUID());
@@ -113,28 +113,40 @@ describe('Trace', () => {
     expect(r.players.every(p => !p.score)).toBe(true);
   });
 
-  it('commits only one simultaneous win and ignores a stale request', async () => {
-    const { r, command, start } = setup(3);
+  it('gives the first correct guess a single win even before the host acknowledges it', () => {
+    const { r, start } = setup(4);
     start();
-    r.players.forEach(p => p.seen = Date.now());
-    let raw = JSON.stringify(r);
-    const store: Store = {
-      read: async () => raw,
-      async swap(_, before, next) {
-        if (before !== raw) return false;
-        raw = next!;
-        return true;
-      },
-    };
-    const guess = (i: number) => serve(new Request('http://localhost/api/trace', {
-      method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(command(i, 'guess', r.answer)),
-    }), store);
-    const responses = await Promise.all([guess(1),guess(2)]);
-    expect(responses.filter(x => x.ok)).toHaveLength(1);
-    expect((await guess(1)).ok).toBe(false);
-    const final: Room = JSON.parse(raw);
-    expect(final.players.reduce((s,p) => s + p.score,0)).toBe(1);
-    expect(final.phase).toBe('result');
+    const judge = new Referee();
+    judge.secret = r.answer;
+    const host = restore(snapshot(r,0),0);
+    const guess = { type: 'guess' as const, round: r.round, turn: 1, value: r.answer };
+    const first = judge.decide(host, r.players[1].id, guess)!;
+    expect(judge.decide(host, r.players[2].id, guess)).toBeUndefined();
+    expect(accept(host, host.giver, first)).toBe(true);
+    expect(host.winner).toBe(r.players[1].id);
+    expect(host.players[1].score).toBe(1);
+    expect(accept(host, r.giver, first)).toBe(false);
+  });
+
+  it('sends only public decisions from a guest referee to the host', () => {
+    const {r,send,clue} = setup(5);
+    send(0,'giver',r.players[1].id);
+    send(0,'start');
+    const host = restore(snapshot(r,0),0);
+    const judge = new Referee();
+    judge.secret = host.board[0];
+    const round = host.round;
+    expect(accept(host,host.players[0].id,{type:'locked',round,turn:0})).toBe(false);
+    expect(accept(host,host.giver,{type:'locked',round,turn:0})).toBe(true);
+    accept(host,host.giver,{type:'clue',round,turn:0,value:clue(),direction:'Similar to'});
+    const player = host.players[3].id;
+    const miss = judge.decide(host,player,{type:'guess',round,turn:1,value:r.board[2]})!;
+    expect(miss).toEqual({type:'verdict',player,turn:1,round,reveal:''});
+    expect(judge.decide(host,player,{type:'guess',round,turn:1,value:judge.secret})).toBeUndefined();
+    expect(accept(host,host.giver,miss)).toBe(true);
+    expect(host.answer).toBe('');
+    expect(host.players[3].misses).toEqual(['']);
+    expect(wire.safeParse({type:'state',room:snapshot(host,0)}).success).toBe(true);
+    expect(wire.safeParse({type:'state',room:{...snapshot(host,0),answer:judge.secret}}).success).toBe(false);
   });
 });

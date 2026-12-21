@@ -15,13 +15,13 @@ To test locally, open two browser windows. Use a private window for the second o
 
 ## Trace
 
-Open `/?game=trace` and create a room. Invite up to four other people with the link or code. Each tab has its own private seat token in session storage. For testing, use fresh tabs or browser contexts rather than duplicating an existing player tab.
+Open `/?game=trace` in separate browser sessions. Create a room and share the link or four-letter code with up to four other people. Trace uses PeerJS data channels for every game action. No room database, API or storage credentials are required. Direct WebRTC connections can expose network addresses to peers.
 
-Vite dev and preview serve `/api/trace` with an in-memory store. Restarting Vite clears these rooms. Production uses the Vercel function in `api/trace.ts`. It requires both `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` on the server with permission to read and run the atomic update script. The existing stats database can be reused. Never expose these values through VITE-prefixed variables.
+The host registers a room peer ID and manages settings, seats, scores and the public board. Guests connect with individual peer IDs. When a guest gives clues, other guests open a separate channel directly to that player. The host uses its existing channel to the clue giver. The secret stays in the clue giver's session storage until reveal. The clue giver receives guesses, rejects duplicate submissions and sends the host only public verdicts. The first correct submission processed by that browser wins. This assumes trusted friends using the normal client. A modified client can cheat.
 
-Trace stores active rooms under `trace:v1:` keys with a 120-second inactivity TTL. The server expires individual seats after 30 seconds without a heartbeat. Clients poll every 650 ms during guessing and every 1.2 seconds otherwise. Allow for this request volume in hosting and Redis quotas. The server serializes actions with compare-and-swap. The first correct guess committed wins. Only a player's own misses and, for the giver, the secret answer are included in that player's private response before reveal.
+Refresh in the same tab to reconnect. Active peers exchange heartbeats and reserve disconnected seats for about 30 seconds. A departing host hands the room to the next player. Losing the clue giver ends the round. If everyone leaves, no server retains a room. Use fresh tabs for testing since duplicating a tab can copy its session.
 
-Rules and per-seat views live in `src/trace/rules.ts`, request handling in `src/trace/service.ts`, and the client in `src/trace/client.ts`. Both games use `src/ui/grid.ts` and `src/game/marks.ts`. Unmasked continues to use PeerJS independently of the Trace service.
+See `src/trace/links.ts` for transport, `src/trace/protocol.ts` for wire validation and verdicts, `src/trace/client.ts` for session management and `src/trace/rules.ts` for game rules. Both games use `src/ui/grid.ts` and `src/game/marks.ts`.
 
 ## Deploy (Vercel)
 

@@ -243,7 +243,8 @@ export function trace(root: HTMLElement) {
   });
   root.addEventListener('click', async e => {
     const button = (e.target as Element).closest('button');
-    if (!button || button.disabled || !layout || submitting) return;
+    if (!button || button.disabled || !layout) return;
+    if (submitting && button.closest('.grid, #actions')) return;
     const { id, do: action, value } = button.dataset;
     if (id) {
       if (giver(v) || guessing) chosen = id;

@@ -129,18 +129,28 @@ export function apply(r: Room, cmd: Command, now: number) {
   }
   check(action === 'guess' && r.phase === 'guess' && me.id !== r.giver);
   check(r.board.includes(value) && me.misses.length < r.clues.length && !me.misses.includes(value));
-  if (value === r.answer) {
+  resolveGuess(r, me.id, value === r.answer ? value : '', value);
+}
+
+// A remote referee only announces the seat that missed. The host keeps a
+// placeholder for that turn, never the character from the private guess.
+export function resolveGuess(r: Room, id: string, revealed: string, miss = '') {
+  const me = r.players.find(p => p.id === id);
+  check(me && r.phase === 'guess' && id !== r.giver && me.misses.length < r.clues.length);
+  if (revealed) {
+    check(r.board.includes(revealed));
+    r.answer = revealed;
     r.winner = me.id;
     me.score++;
     r.phase = 'result';
     r.giver = r.players[(r.players.findIndex(p => p.id === r.giver) + 1) % r.players.length].id;
   } else {
-    me.misses.push(value);
+    me.misses.push(miss);
     advance(r);
   }
 }
 
-// Explicit public projection. Never serialize the server room to a client.
+// Local UI projection. The network protocol has a separate public projection.
 export function view(r: Room, token: string, now: number) {
   const me = r.players.find(p => p.token === token)!;
   const { code, phase, giver, series, size, board, clues, winner, round } = r;
