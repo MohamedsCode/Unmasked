@@ -4,12 +4,12 @@ import { setBackdrop } from './backdrop';
 const games = [
   {
     id: 'unmasked', players: '2 players',
-    description: 'Ask yes-or-no questions to uncover your friend’s secret character.',
+    description: 'You each pick a secret character, then ask yes‑or‑no questions until one of you guesses who the other picked.',
     action: 'Play',
   },
   {
     id: 'trace', players: '2–5 players',
-    description: 'Follow one player’s visual clues and race to name the secret character.',
+    description: 'One player picks a secret character and drops clues like “similar to Gojo”. Everyone else races to guess who it is.',
     action: 'Preview',
   },
 ];
