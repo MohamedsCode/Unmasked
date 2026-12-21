@@ -36,6 +36,12 @@ export function renderGames(root: HTMLElement): void {
               </div>
             </div>
           </a>`).join('')}
+        <div class="game-card soon" aria-disabled="true">
+          <div class="game-art"><img src="/soon.svg" alt=""></div>
+          <div class="game-body">
+            <h2 class="game-logo">coming soon<span aria-hidden="true">.</span></h2>
+          </div>
+        </div>
       </div>
     </main>`;
 }

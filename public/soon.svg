@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 180">
+  <defs>
+    <pattern id="grid" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)">
+      <path d="M0 0H7" stroke="#211a45" stroke-width="2"/>
+    </pattern>
+  </defs>
+  <rect width="420" height="180" fill="#a99bff"/>
+  <path fill="url(#grid)" d="M0 0h150L0 120zM420 180H270l150-120z"/>
+  <g fill="#15131f">
+    <circle cx="160" cy="90" r="17"/>
+    <circle cx="210" cy="90" r="17"/>
+    <circle cx="260" cy="90" r="17"/>
+  </g>
+</svg>
