@@ -1,0 +1,14 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 180">
+  <defs>
+    <pattern id="lines" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+      <path d="M0 0V6" stroke="#240e08" stroke-width="2"/>
+    </pattern>
+  </defs>
+  <rect width="420" height="180" fill="#ff633f"/>
+  <path fill="url(#lines)" d="M0 0h168L0 103zM420 180H253l167-103z"/>
+  <g transform="rotate(-9 210 90)">
+    <path fill="#161517" d="M-25 16L185 54 210 68 235 54 445 16 353 74 403 67 307 111Q268 150 229 123L210 109 191 123Q152 150 113 111L17 67 67 74Z"/>
+    <path fill="#ffefe1" d="M108 72Q165 77 185 103Q135 113 108 72M312 72Q255 77 235 103Q285 113 312 72"/>
+    <path fill="#161517" d="M138 78a16 16 0 1 0 32 8M250 86a16 16 0 1 0 32-8"/>
+  </g>
+</svg>

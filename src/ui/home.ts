@@ -13,6 +13,7 @@ export function renderHome(root: HTMLElement, h: HomeHandlers, error = ''): void
 
   root.innerHTML = `
     <main class="home">
+      <a class="games-back" href="./">← All games</a>
       <h1 class="wordmark">unmasked<span class="wordmark-dot">.</span></h1>
       <p class="tagline">Two players. One secret character each. Talk it out.</p>
       <form class="home-form panel" novalidate>
@@ -76,7 +77,7 @@ export function renderHome(root: HTMLElement, h: HomeHandlers, error = ''): void
     } else if (act === 'back') {
       join.hidden = true;
       actions.hidden = false;
-      history.replaceState(null, '', location.pathname);
+      history.replaceState(null, '', '?game=unmasked');
     }
   });
 

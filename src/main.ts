@@ -3,6 +3,7 @@ import { GuestSession, HostSession, resumeSession, type AnySession, type EndReas
 import { setBackdrop } from './ui/backdrop';
 import { renderHome } from './ui/home';
 import { RoomScreen } from './ui/room';
+import { renderGames, renderTrace } from './ui/games';
 
 const root = document.getElementById('app')!;
 
@@ -22,7 +23,7 @@ const events = {
 
 function enter(session: AnySession): void {
   // Drop any ?join= invite from the address bar once we are in a lobby.
-  if (location.search) history.replaceState(null, '', location.pathname);
+  history.replaceState(null, '', '?game=unmasked');
   screen = new RoomScreen(root, session);
   screen.update();
 }
@@ -40,6 +41,20 @@ function showHome(error = ''): void {
   );
 }
 
-const resumed = resumeSession(events);
-if (resumed) enter(resumed);
-else showHome();
+const query = new URLSearchParams(location.search);
+if (query.has('join') || query.get('game') === 'unmasked') {
+  document.title = 'Unmasked';
+  const resumed = resumeSession(events);
+  if (resumed) enter(resumed);
+  else showHome();
+} else if (query.get('game') === 'trace') {
+  document.title = 'Trace · Preview';
+  renderTrace(root);
+} else {
+  // Older room links saved their session at the site root.
+  const resumed = resumeSession(events);
+  if (resumed) {
+    document.title = 'Unmasked';
+    enter(resumed);
+  } else renderGames(root);
+}
