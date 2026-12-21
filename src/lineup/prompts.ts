@@ -21,8 +21,6 @@ export const prompts: readonly Prompt[] = [
   { word: 'GOAT', low: 'Least goated', high: 'Most goated', best: 'high' },
   { word: 'Bum', low: 'Least bum', high: 'Biggest bum', best: 'low' },
   { word: 'Aura', low: 'Least aura', high: 'Most aura', best: 'high' },
-  { word: 'Zombie apocalypse', low: 'Dies first', high: 'Last one standing', best: 'high' },
-  { word: 'Horror movie', low: 'Dies first', high: 'Last one standing', best: 'high' },
   { word: 'Glaze', low: 'Not glazed enough', high: 'Overly glazed', best: 'low' },
   { word: 'Smell', low: 'Stinks', high: 'Smells amazing', best: 'high' },
   { word: 'Ego', low: 'Humble', high: 'Egotistical', best: 'low' },
