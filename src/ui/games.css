@@ -88,6 +88,13 @@
 }
 .game-cta span { transition: transform 200ms var(--ease); }
 
+/* Locked (src/games.ts): no link, no hover, the art dimmed and a lock where Play was. */
+.game-card.is-locked { cursor: default; }
+.game-card.is-locked .game-art img { opacity: 0.45; filter: grayscale(0.6); }
+.game-card.is-locked .game-pitch { color: var(--muted); }
+.game-lock { display: inline-flex; color: var(--muted); }
+.game-lock .icon { width: 18px; height: 18px; }
+
 /* trace preview page */
 .games-back {
   align-self: flex-start;
@@ -99,9 +106,9 @@
 .games-back:hover { color: white; }
 
 @media (hover: hover) and (pointer: fine) {
-  .game-card:hover { box-shadow: 0 0 0 1px var(--ink), var(--shadow-lg); }
-  .game-card:hover .game-cta { color: var(--ink); }
-  .game-card:hover .game-cta span { transform: translateX(3px); }
+  a.game-card:hover { box-shadow: 0 0 0 1px var(--ink), var(--shadow-lg); }
+  a.game-card:hover .game-cta { color: var(--ink); }
+  a.game-card:hover .game-cta span { transform: translateX(3px); }
 }
 
 @media (max-width: 1000px) {

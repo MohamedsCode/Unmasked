@@ -4,6 +4,7 @@ import { setBackdrop } from './ui/backdrop';
 import { renderHome } from './ui/home';
 import { RoomScreen } from './ui/room';
 import { renderGames } from './ui/games';
+import { isLocked } from './games';
 
 const root = document.getElementById('app')!;
 
@@ -42,7 +43,11 @@ function showHome(error = ''): void {
 }
 
 const query = new URLSearchParams(location.search);
-if (query.get('game') === 'trace') {
+if (isLocked(query.get('game'))) {
+  // A locked game (see src/games.ts) can't be opened, even from an invite link.
+  history.replaceState(null, '', location.pathname);
+  renderGames(root);
+} else if (query.get('game') === 'trace') {
   document.title = 'Trace';
   void import('./ui/trace').then(({ trace }) => trace(root));
 } else if (query.get('game') === 'lineup') {

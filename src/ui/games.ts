@@ -1,5 +1,7 @@
 ﻿import './games.css';
+import { isLocked } from '../games';
 import { setBackdrop } from './backdrop';
+import { icons } from './icons';
 
 const games = [
   {
@@ -23,24 +25,33 @@ const people = `<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 2
   <circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v1M16 5a3.3 3.3 0 0 1 0 6.3M18 14q4 1 4 6"/>
 </svg>`;
 
+/** A game's card: a link to play it, or, if it's locked (src/games.ts), a card with a lock and no link. */
+function card(game: (typeof games)[number]): string {
+  const locked = isLocked(game.id);
+  const body = `
+    <div class="game-art"><img src="/${game.id}.svg" alt=""></div>
+    <div class="game-body">
+      <h2 class="game-logo">${game.id}<span aria-hidden="true">.</span></h2>
+      <p class="game-pitch">${game.description}</p>
+      <div class="game-foot">
+        <span class="game-players">${people}${game.players}</span>
+        ${locked
+          ? `<span class="game-lock" role="img" aria-label="Locked">${icons.lock}</span>`
+          : `<span class="game-cta">${game.action}<span aria-hidden="true">→</span></span>`}
+      </div>
+    </div>`;
+  return locked
+    ? `<div class="game-card ${game.id} is-locked" aria-disabled="true">${body}</div>`
+    : `<a class="game-card ${game.id}" href="?game=${game.id}">${body}</a>`;
+}
+
 export function renderGames(root: HTMLElement): void {
   setBackdrop();
   root.innerHTML = `
     <main class="games">
       <h1>Choose a game</h1>
       <div class="game-list">
-        ${games.map((game) => `
-          <a class="game-card ${game.id}" href="?game=${game.id}">
-            <div class="game-art"><img src="/${game.id}.svg" alt=""></div>
-            <div class="game-body">
-              <h2 class="game-logo">${game.id}<span aria-hidden="true">.</span></h2>
-              <p class="game-pitch">${game.description}</p>
-              <div class="game-foot">
-                <span class="game-players">${people}${game.players}</span>
-                <span class="game-cta">${game.action}<span aria-hidden="true">→</span></span>
-              </div>
-            </div>
-          </a>`).join('')}
+        ${games.map((game) => card(game)).join('')}
       </div>
     </main>`;
 }

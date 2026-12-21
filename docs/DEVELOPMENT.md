@@ -13,6 +13,10 @@ npm run build    # type-check + production build into dist/
 
 To test locally, open two browser windows. Use a private window for the second one, because each tab keeps its own session.
 
+## Locking a game
+
+To hide a game from players, set it to `true` in `LOCKED` in `src/games.ts`. Its hub card then shows a lock instead of Play, and any link to it, invite links included, goes back to the hub without loading the game. Set it back to `false` to open it again.
+
 ## Trace
 
 Open `/?game=trace` in separate browser sessions. Create a room and share the link or four-letter code with up to four other people. Trace uses PeerJS data channels for every game action. No room database, API or storage credentials are required. Direct WebRTC connections can expose network addresses to peers.
