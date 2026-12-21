@@ -163,6 +163,18 @@ describe('Lineup', () => {
     }
   });
 
+  it('never deals more than one protected character, and doesn\'t favour them', () => {
+    let seen = 0;
+    for (let i = 0; i < 400; i++) {
+      const cards = deal(['jjk', 'csm'], 10);
+      expect(cards.filter((k) => (PROTECTED as readonly string[]).includes(k)).length).toBeLessThanOrEqual(1);
+      if (cards.some((k) => (PROTECTED as readonly string[]).includes(k))) seen++;
+    }
+    // 10 cards from 80 characters, 3 of them protected: about a third of rounds have one.
+    expect(seen / 400).toBeGreaterThan(0.15);
+    expect(seen / 400).toBeLessThan(0.5);
+  });
+
   it('deals the requested count without duplicates', () => {
     for (let i = 0; i < 50; i++) {
       const cards = deal(['jjk', 'csm'], 10);

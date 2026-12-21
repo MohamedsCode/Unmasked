@@ -1,4 +1,5 @@
 import type { Category, Character } from './types.js';
+import { aot } from './aot.js';
 import { bleach } from './bleach.js';
 import { chainsawMan } from './chainsaw-man.js';
 import { deadlock } from './deadlock.js';
@@ -13,14 +14,14 @@ import { overwatch } from './overwatch.js';
 
 /** Lobby display order. Register each category in one group. */
 export const categoryGroups = {
-  Anime: [jjk, chainsawMan, bleach, frieren, hxh],
+  Anime: [jjk, chainsawMan, bleach, frieren, hxh, aot],
   Games: [overwatch, deadlock],
   Slop: [marvel, onePiece, demonSlayer, naruto],
 };
 
 /** Preserve the board's allocation order and the first category as the lobby default. */
 export const categories: Category[] = [
-  jjk, chainsawMan, naruto, bleach, demonSlayer, onePiece, frieren, hxh, marvel, overwatch, deadlock,
+  jjk, chainsawMan, naruto, bleach, demonSlayer, onePiece, frieren, hxh, marvel, overwatch, deadlock, aot,
 ];
 
 /** Known categories among `ids`, in the canonical order above. */

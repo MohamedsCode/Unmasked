@@ -29,4 +29,6 @@ export const prompts: readonly Prompt[] = [
   { word: 'Prison', low: 'Drops the soap', high: 'Runs the prison', best: 'high' },
   { word: 'Intelligence', low: 'Room temperature IQ', high: 'Actual genius', best: 'high' },
   { word: 'Racism', low: 'Treats everyone equally', high: 'Invented segregation', best: null },
+  { word: 'Fatphobia', low: 'Loves fat people', high: 'Despises fat people', best: 'high' },
+  { word: 'Sexism', low: 'Back to the kitchen', high: 'Equality', best: 'high' },
 ];

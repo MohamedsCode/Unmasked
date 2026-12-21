@@ -53,7 +53,7 @@ Open `/api/games-played` over HTTPS and sign in as `admin` to see the total. Eac
 
 In the lobby the host can turn any mix of categories on and set how many characters are on the board. The total is split evenly across the chosen categories (see `src/game/board.ts`), and a fresh random board is drawn every round. Character and category `id`s are sent between players, so don't rename them after release.
 
-Current categories: Jujutsu Kaisen (50), Chainsaw Man (30), Naruto (50), Bleach (50), Demon Slayer (49), One Piece (50), Frieren (50), Hunter x Hunter (40), Marvel (50), Overwatch (all 55 heroes), Deadlock (all 44 heroes).
+Current categories: Jujutsu Kaisen (50), Chainsaw Man (30), Naruto (50), Bleach (50), Demon Slayer (49), One Piece (50), Frieren (50), Hunter x Hunter (40), Attack on Titan (50), Marvel (50), Overwatch (all 55 heroes), Deadlock (all 44 heroes).
 
 Bleach, Demon Slayer, One Piece, Frieren, Hunter x Hunter, and Marvel portraits are 240px-wide WebP files in `public/characters/<category-id>/`, named by character ID. Other categories use Fandom or deadlock.wiki images. The page sends no `Referer` header (see `index.html`), because Fandom's image CDN rejects requests carrying a referrer from another site. Use `fandomImage()` in `src/categories/images.ts` for 240px-wide Fandom images.
 

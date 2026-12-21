@@ -45,12 +45,12 @@ export const AWAY_MS = 10_000;
 export const EXPIRE_MS = 30_000;
 
 /**
- * Always ordered at the flattering end of the word ("best"), by every player,
- * in this order from the end inward. They can't be moved.
+ * Always ordered at the flattering end of the word ("best"), by every player.
+ * They can't be moved. They're dealt like any other character, but at most
+ * MAX_PROTECTED of them appear in one round.
  */
 export const PROTECTED = ['jjk:yuta', 'jjk:sukuna', 'csm:yoru'] as const;
-/** Chance per round that a protected character is dealt in when none was. */
-export const PROTECTED_BOOST = 1 / 3;
+export const MAX_PROTECTED = 1;
 
 export type Phase = 'lobby' | 'rank' | 'collect' | 'reveal';
 
@@ -206,15 +206,22 @@ export function start(r: Room, now: number, rng: Rng = Math.random): void {
   for (const p of r.players) Object.assign(p, { playing: true, ready: false, order: [], score: 0 });
 }
 
-/** A random hand from the chosen series, sometimes with a protected character swapped in. */
+/**
+ * A random hand from the chosen series. Protected characters come up as often
+ * as anyone else, but if more than MAX_PROTECTED are drawn, the extras are
+ * swapped for other characters from the same series (keeping the even split).
+ */
 export function deal(series: string[], count: number, rng: Rng = Math.random): string[] {
-  const cards = buildBoard(getCategories(series), count, rng);
-  const eligible = PROTECTED.filter((k) => series.includes(k.split(':')[0]));
-  if (eligible.length && !cards.some(isProtected) && rng() < PROTECTED_BOOST) {
-    const pick = eligible[Math.floor(rng() * eligible.length)];
-    const same = cards.map((k, i) => [k, i] as const).filter(([k]) => k.startsWith(pick.split(':')[0] + ':'));
-    const [, at] = same.length ? same[Math.floor(rng() * same.length)] : [cards[0], 0];
-    cards[at] = pick;
+  const cats = getCategories(series);
+  const cards = buildBoard(cats, count, rng);
+  const extra = shuffle(cards.filter(isProtected), rng).slice(MAX_PROTECTED);
+  for (const key of extra) {
+    const cat = cats.find((c) => key.startsWith(c.id + ':'))!;
+    const spare = shuffle(cat.characters.map((ch) => `${cat.id}:${ch.id}`), rng)
+      .find((k) => !isProtected(k) && !cards.includes(k));
+    // If the series has nobody left to swap in, the extra card is left out (one card short).
+    if (spare) cards[cards.indexOf(key)] = spare;
+    else cards.splice(cards.indexOf(key), 1);
   }
   return shuffle(cards, rng);
 }

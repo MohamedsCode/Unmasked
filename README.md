@@ -44,6 +44,7 @@ One player is the clue giver. They pick a secret character and give clues by nam
 | One Piece | 50 characters |
 | Frieren | 50 characters |
 | Hunter x Hunter | 40 characters |
+| Attack on Titan | 50 most popular characters |
 | Marvel | 50 heroes |
 | Overwatch | All 55 heroes |
 | Deadlock | All 44 heroes |
