@@ -10,9 +10,11 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "peerjs": "^1.5.5"
+    "peerjs": "^1.5.5",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@types/node": "^24.19.5",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"

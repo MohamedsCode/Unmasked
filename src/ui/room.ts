@@ -1,3 +1,4 @@
+import { fillGrid, portraitInner } from './grid';
 import { categoryGroups, categoryPoster, getCategories, lookupCharacter, type Category, type Character } from '../categories';
 import { allocate } from '../game/board';
 import type { Player, Room } from '../game/room';
@@ -32,6 +33,9 @@ export class RoomScreen {
     this.alert.setAttribute('aria-labelledby', 'hint-title');
     this.alert.oncancel = (event) => event.preventDefault();
     const container = root.querySelector<HTMLElement>('.room')!;
+    container.addEventListener('error', (event) => {
+      if (event.target instanceof HTMLImageElement && event.target.closest('.portrait')) event.target.remove();
+    }, true);
     this.confirmation.className = 'hint-alert hint-confirm';
     this.confirmation.setAttribute('aria-labelledby', 'confirm-title');
     this.confirmation.setAttribute('aria-describedby', 'confirm-copy');
@@ -262,7 +266,7 @@ export class RoomScreen {
         let state = '';
         if (!online) state = 'Offline';
         else if (room.phase === 'picking') state = p.locked ? 'Locked in' : 'Choosing';
-        const score = room.score[p.id] ?? 0;
+        const score = Number.isSafeInteger(room.score[p.id]) ? room.score[p.id] : 0;
         return `<span class="pl">${dot(online)}<span class="pl-name">${esc(p.name)}${
           p.id === v.meId ? ' <span class="muted">(you)</span>' : ''
         }</span><span class="pl-score" title="Rounds won" aria-label="${score} ${score === 1 ? 'win' : 'wins'}">${score}</span>${
@@ -384,27 +388,7 @@ export class RoomScreen {
   private buildGrid(board: string[], boardKey: string): void {
     this.gridFor = boardKey;
     this.cards.clear();
-    const chars = board.map(lookupCharacter).filter((c) => !!c);
-    const mixed = new Set(chars.map((c) => c.category.id)).size > 1;
-    const frag = document.createDocumentFragment();
-    let lastCat = '';
-    for (const c of chars) {
-      if (mixed && c.category.id !== lastCat) {
-        lastCat = c.category.id;
-        const head = document.createElement('p');
-        head.className = 'grid-group label';
-        head.textContent = c.category.name;
-        frag.append(head);
-      }
-      const el = document.createElement('button');
-      el.className = 'card';
-      el.dataset.id = c.key;
-      el.title = c.name;
-      el.innerHTML = `${portraitInner(c)}<span class="card-name">${esc(c.name)}</span>`;
-      this.cards.set(c.key, el);
-      frag.append(el);
-    }
-    this.gridEl.replaceChildren(frag);
+    fillGrid(this.gridEl, this.cards, board);
   }
 
   private onLimitInput(e: Event, commit: boolean): void {
@@ -520,13 +504,6 @@ function playSiren(): void {
   tone.connect(volume).connect(audio.destination);
   tone.start(start);
   tone.stop(start + 1.56);
-}
-
-function portraitInner(c: Character): string {
-  const img = c.image
-    ? `<img src="${esc(c.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()" />`
-    : '';
-  return `<span class="portrait"><span class="initials" aria-hidden="true">${esc(initials(c.name))}</span>${img}</span>`;
 }
 
 function portrait(c: Character, size: 'sm' | 'lg'): string {

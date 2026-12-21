@@ -1,5 +1,5 @@
-import type { Category } from '../categories';
-import { characterKey } from '../categories';
+import type { Category } from '../categories/types.js';
+import { characterKey } from '../categories/catalog.js';
 
 export type Rng = () => number;
 

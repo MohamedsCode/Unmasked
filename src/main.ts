@@ -3,7 +3,7 @@ import { GuestSession, HostSession, resumeSession, type AnySession, type EndReas
 import { setBackdrop } from './ui/backdrop';
 import { renderHome } from './ui/home';
 import { RoomScreen } from './ui/room';
-import { renderGames, renderTrace } from './ui/games';
+import { renderGames } from './ui/games';
 
 const root = document.getElementById('app')!;
 
@@ -42,14 +42,14 @@ function showHome(error = ''): void {
 }
 
 const query = new URLSearchParams(location.search);
-if (query.has('join') || query.get('game') === 'unmasked') {
+if (query.get('game') === 'trace') {
+  document.title = 'Trace';
+  void import('./ui/trace').then(({ trace }) => trace(root));
+} else if (query.has('join') || query.get('game') === 'unmasked') {
   document.title = 'Unmasked';
   const resumed = resumeSession(events);
   if (resumed) enter(resumed);
   else showHome();
-} else if (query.get('game') === 'trace') {
-  document.title = 'Trace · Preview';
-  renderTrace(root);
 } else {
   // Older room links saved their session at the site root.
   const resumed = resumeSession(events);

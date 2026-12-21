@@ -1,4 +1,4 @@
-# Unmasked: developer notes
+# Unmasked and Trace developer notes
 
 A two-player character guessing game. Each player secretly picks a character, then players ask each other questions out loud and grey out characters on their own board. The two browsers connect directly over WebRTC (PeerJS). PeerJS's free public broker is used only for the initial handshake.
 
@@ -12,6 +12,16 @@ npm run build    # type-check + production build into dist/
 ```
 
 To test locally, open two browser windows. Use a private window for the second one, because each tab keeps its own session.
+
+## Trace
+
+Open `/?game=trace` and create a room. Invite up to four other people with the link or code. Each tab has its own private seat token in session storage. For testing, use fresh tabs or browser contexts rather than duplicating an existing player tab.
+
+Vite dev and preview serve `/api/trace` with an in-memory store. Restarting Vite clears these rooms. Production uses the Vercel function in `api/trace.ts`. It requires both `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` on the server with permission to read and run the atomic update script. The existing stats database can be reused. Never expose these values through VITE-prefixed variables.
+
+Trace stores active rooms under `trace:v1:` keys with a 120-second inactivity TTL. The server expires individual seats after 30 seconds without a heartbeat. Clients poll every 650 ms during guessing and every 1.2 seconds otherwise. Allow for this request volume in hosting and Redis quotas. The server serializes actions with compare-and-swap. The first correct guess committed wins. Only a player's own misses and, for the giver, the secret answer are included in that player's private response before reveal.
+
+Rules and per-seat views live in `src/trace/rules.ts`, request handling in `src/trace/service.ts`, and the client in `src/trace/client.ts`. Both games use `src/ui/grid.ts` and `src/game/marks.ts`. Unmasked continues to use PeerJS independently of the Trace service.
 
 ## Deploy (Vercel)
 

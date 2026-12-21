@@ -10,7 +10,7 @@ const games = [
   {
     id: 'trace', players: '2–5 players',
     description: 'One player picks a secret character and drops clues like “similar to Gojo”. Everyone else races to guess who it is.',
-    action: 'Preview',
+    action: 'Play',
   },
 ];
 
@@ -43,21 +43,5 @@ export function renderGames(root: HTMLElement): void {
           </div>
         </div>
       </div>
-    </main>`;
-}
-
-export function renderTrace(root: HTMLElement): void {
-  setBackdrop();
-  root.innerHTML = `
-    <main class="home trace">
-      <a class="games-back" href="./">← All games</a>
-      <h1 class="wordmark">trace<span>.</span></h1>
-      <p class="tagline">2–5 players · Coming soon</p>
-      <section class="panel">
-        <h2>How to play</h2>
-        <p>One player picks a secret character. Everyone else sees the same board of suspects.</p>
-        <p>Each turn, the clue giver shows another character and says “similar to” or “different from”. Is it the hair, their powers, or something else?</p>
-        <p>Rule out faces privately and make one guess per turn. The first correct guess wins.</p>
-      </section>
     </main>`;
 }

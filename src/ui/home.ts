@@ -1,4 +1,5 @@
 import { normalizeCode } from '../game/protocol';
+import { playerName } from '../game/validation';
 
 const NAME_KEY = 'unmasked:name';
 
@@ -7,15 +8,15 @@ export interface HomeHandlers {
   join(name: string, code: string): void;
 }
 
-export function renderHome(root: HTMLElement, h: HomeHandlers, error = ''): void {
+export function renderHome(root: HTMLElement, h: HomeHandlers, error = '', trace = false): void {
   const inviteCode = normalizeCode(new URLSearchParams(location.search).get('join') ?? '');
   const savedName = localStorage.getItem(NAME_KEY) ?? '';
 
   root.innerHTML = `
-    <main class="home">
+    <main class="home ${trace ? 'trace' : ''}">
       <a class="games-back" href="./">← All games</a>
-      <h1 class="wordmark">unmasked<span class="wordmark-dot">.</span></h1>
-      <p class="tagline">Two players. One secret character each. Talk it out.</p>
+      <h1 class="wordmark">${trace ? 'trace' : 'unmasked'}<span class="wordmark-dot">.</span></h1>
+      <p class="tagline">${trace ? '2\u20135 players. Follow the clues. Be first to name the character.' : 'Two players. One secret character each. Talk it out.'}</p>
       <form class="home-form panel" novalidate>
         <label class="label" for="name">Your name</label>
         <input id="name" class="field" maxlength="20" autocomplete="nickname" spellcheck="false" required />
@@ -50,8 +51,8 @@ export function renderHome(root: HTMLElement, h: HomeHandlers, error = ''): void
 
   const name = (): string | null => {
     const v = nameEl.value.trim();
-    if (!v) {
-      errEl.textContent = 'Enter a name first.';
+    if (!playerName.safeParse(v).success) {
+      errEl.textContent = v ? 'Use up to 20 characters without angle brackets or control characters.' : 'Enter a name first.';
       nameEl.focus();
       return null;
     }
@@ -59,6 +60,19 @@ export function renderHome(root: HTMLElement, h: HomeHandlers, error = ''): void
     return v;
   };
 
+  codeEl.addEventListener('paste', event => {
+    const text = event.clipboardData?.getData('text').trim();
+    if (!text) return;
+    event.preventDefault();
+    const pasted = URL.canParse(text) ? new URL(text).searchParams.get('join') : text;
+    const letters = pasted?.replace(/[\s-]/g, '') ?? '';
+    if (!/^[A-Za-z]{4}$/.test(letters)) {
+      errEl.textContent = 'Paste a four-letter code or invite link.';
+      return;
+    }
+    codeEl.value = normalizeCode(letters);
+    errEl.textContent = '';
+  });
   codeEl.addEventListener('input', () => {
     codeEl.value = normalizeCode(codeEl.value);
     errEl.textContent = '';
@@ -73,11 +87,13 @@ export function renderHome(root: HTMLElement, h: HomeHandlers, error = ''): void
     } else if (act === 'show-join') {
       actions.hidden = true;
       join.hidden = false;
-      codeEl.focus();
+      (nameEl.value.trim() ? codeEl : nameEl).focus();
     } else if (act === 'back') {
       join.hidden = true;
       actions.hidden = false;
-      history.replaceState(null, '', '?game=unmasked');
+      errEl.textContent = '';
+      form.querySelector<HTMLButtonElement>('[data-act=create]')!.focus();
+      history.replaceState(null, '', trace ? '?game=trace' : '?game=unmasked');
     }
   });
 

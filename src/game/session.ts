@@ -1,3 +1,4 @@
+import { toggleMark } from './marks';
 import type { DataConnection } from 'peerjs';
 import { categories, getCategories } from '../categories';
 import { buildBoard } from './board';
@@ -5,6 +6,7 @@ import { GuestLink, HostLink } from '../net/links';
 import { randomCode, randomId, type GuestMsg, type HostMsg } from './protocol';
 import * as R from './room';
 import type { Room } from './room';
+import { guestMessage, hostMessage, savedSession } from './validation';
 
 /**
  * A session is one player's seat in one lobby. It is saved to sessionStorage
@@ -50,7 +52,9 @@ export interface SessionEvents {
 export function loadSaved(): Saved | null {
   try {
     const raw = sessionStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as Saved) : null;
+    if (!raw) return null;
+    const parsed = savedSession.safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data : null;
   } catch {
     return null;
   }
@@ -98,7 +102,7 @@ abstract class Session {
   toggleEliminated(characterId: string): void {
     if (this.s.room?.phase !== 'playing') return;
     const set = new Set(this.s.eliminated);
-    if (!set.delete(characterId)) set.add(characterId);
+    toggleMark(set, characterId);
     this.s.eliminated = [...set];
     this.changed();
   }
@@ -207,9 +211,13 @@ export class HostSession extends Session {
     this.changed();
   }
 
-  private onMessage(msg: GuestMsg, conn: DataConnection): void {
+  private onMessage(input: GuestMsg, conn: DataConnection): void {
+    const result = guestMessage.safeParse(input);
+    if (!result.success) return;
+    const msg = result.data;
     if (msg.t === 'hello') {
-      const res = R.joinGuest(this.room, msg.id, String(msg.name).slice(0, 24));
+      if (msg.id === this.s.meId) return conn.close();
+      const res = R.joinGuest(this.room, msg.id, msg.name);
       if (!res.ok) {
         conn.send({ t: 'full' } satisfies HostMsg);
         setTimeout(() => conn.close(), 500);
@@ -234,7 +242,7 @@ export class HostSession extends Session {
         this.commit(R.setLocked(this.room, guestId, !!msg.locked));
         break;
       case 'pick':
-        this.commit(R.submitPick(this.room, guestId, String(msg.characterId)));
+        if (this.room.board.includes(msg.characterId)) this.commit(R.submitPick(this.room, guestId, msg.characterId));
         break;
       case 'hint':
         if (msg.round === this.room.round) this.handleHint(guestId, msg.action);
@@ -375,11 +383,15 @@ export class GuestSession extends Session {
     return this.link === 'online';
   }
 
-  private onMessage(msg: HostMsg): void {
+  private onMessage(input: HostMsg): void {
+    const result = hostMessage.safeParse(input);
+    if (!result.success) return;
+    const msg = result.data;
     this.hostSeen = Date.now();
     switch (msg.t) {
       case 'state': {
         const room = msg.room;
+        if (room.code !== this.s.code || room.guest?.id !== this.s.meId) return;
         this.everJoined = true;
         this.link = 'online';
         this.syncRound(room);

@@ -1,5 +1,5 @@
 import type { Category } from './types';
-import { fandomImage } from './images';
+import { fandomImage } from './images.js';
 
 const fandom = (path: string) => fandomImage('jujutsu-kaisen', path);
 
