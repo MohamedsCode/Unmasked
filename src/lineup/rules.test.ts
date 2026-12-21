@@ -97,12 +97,17 @@ describe('Lineup', () => {
   });
 
   it('keeps protected characters at the flattering end of every word', () => {
-    for (const p of prompts) {
+    for (const p of prompts.filter((p) => p.best)) {
       const cards = ['x:1', 'jjk:sukuna', 'x:2', 'csm:yoru', 'jjk:yuta', 'x:3'];
       const order = startOrder(cards, p);
       const end = p.best === 'high' ? [...order].reverse() : order;
       expect(end.slice(0, 3)).toEqual([...PROTECTED]);
     }
+  });
+
+  it('lets protected characters move freely on words without a best end', () => {
+    const p = prompts.find((p) => !p.best)!;
+    expect(fixedSlots(['jjk:yuta', 'jjk:sukuna', 'csm:yoru'], p).size).toBe(0);
   });
 
   it('never lets a protected character move or be moved over', () => {

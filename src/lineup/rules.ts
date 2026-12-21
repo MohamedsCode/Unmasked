@@ -220,6 +220,7 @@ export const isProtected = (key: string) => (PROTECTED as readonly string[]).inc
 /** Slot each protected card in `cards` must sit in, for this word. */
 export function fixedSlots(cards: string[], p: Prompt): Map<string, number> {
   const slots = new Map<string, number>();
+  if (!p.best) return slots;
   const present = PROTECTED.filter((k) => cards.includes(k));
   present.forEach((k, i) => slots.set(k, p.best === 'high' ? cards.length - 1 - i : i));
   return slots;
