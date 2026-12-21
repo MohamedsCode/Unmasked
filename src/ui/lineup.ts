@@ -84,9 +84,21 @@ export function lineup(root: HTMLElement): void {
     const s = next.room;
     const want = s.phase === 'lobby' ? 'lobby' : s.phase === 'rank' ? 'rank' : 'reveal';
     if (want !== layout) {
+      const from = layout;
       layout = want;
+      // A round that hasn't started its clock yet opens with the word reveal.
+      if (want === 'rank' && client.now() < s.started - 300) return intro();
+      // Time's up: the lineups slide off to the left and the reveal comes in from the right.
+      if (from === 'rank' && want === 'reveal') return slideToReveal();
       shell();
     }
+    // The previous screen is still fading out; the intro renders when it's gone.
+    if (fading) return;
+    render();
+  }
+
+  function render() {
+    const s = v!.room;
     history.replaceState(null, '', '?game=lineup');
     setBackdrop(s.series);
     if (layout === 'lobby') return lobbyView();
@@ -168,12 +180,186 @@ export function lineup(root: HTMLElement): void {
 
   const chosenCategories = () => getCategories(v!.room.series);
 
+  // ---------- the intro: the word reveal before each round ----------
+  //
+  // Timed from the round's start on the host's clock (started - INTRO_MS), so
+  // every screen plays it together and a late screen joins partway through.
+  //   0-600    the previous screen fades out
+  //   600-1000 "You will be ordering based on:" rises in
+  //   900-3900 the word rolls through other words, slowing down, and lands
+  //   3900     a short hold to read it
+  //   4400     the word glides into the header's place and size; the lead
+  //            crossfades into "Order them based on:"
+  //   4700     the bar, the arrow and the cards come in under it
+  //   5200     the clock starts (INTRO_MS)
+
+  let fading = false;
+  const SHUFFLE_FROM = 900;
+  const SHUFFLE_MS = 3000;
+  const SLIDE_AT = 4400;
+  const SLIDE_MS = 600;
+  const EASE_OUT = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+  const EASE_MOVE = 'cubic-bezier(0.65, 0, 0.25, 1)';
+
+  function intro() {
+    const s = v!.room;
+    const t0 = performance.now() + (s.started - R.INTRO_MS - client.now());
+    const wait = (ms: number) => Math.max(0, t0 + ms - performance.now());
+    const old = root.querySelector('main');
+    const fade = wait(600);
+    fading = true;
+    if (old && fade > 0) {
+      old.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.985)' }],
+        { duration: fade, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' });
+    }
+    setTimeout(() => {
+      fading = false;
+      if (layout !== 'rank' || !v) return;
+      shell();
+      render();
+      stage(t0);
+    }, fade);
+  }
+
+  function stage(t0: number) {
+    const s = v!.room;
+    const main = root.querySelector('main')!;
+    const word = prompts[s.prompt].word;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const at = (ms: number) => t0 + ms - performance.now();
+    const later = (ms: number, fn: () => void) => setTimeout(fn, Math.max(0, at(ms)));
+    const parts = {
+      bar: main.querySelector<HTMLElement>('.bar'),
+      lead: main.querySelector<HTMLElement>('.ln-prompt p')!,
+      head: main.querySelector<HTMLElement>('.ln-prompt h1')!,
+      board: main.querySelector<HTMLElement>('.ln-board')!,
+      foot: main.querySelector<HTMLElement>('.ln-foot')!,
+    };
+    for (const part of Object.values(parts)) if (part) part.style.opacity = '0';
+
+    // Past the slide already (a slow connection or a refresh): show the round as it is.
+    if (at(SLIDE_AT) < 0) {
+      for (const part of Object.values(parts)) if (part) part.style.opacity = '';
+      return;
+    }
+
+    const layer = document.createElement('div');
+    layer.className = 'ln-intro';
+    layer.innerHTML = `<p class="ln-intro-lead">You will be ordering based on:</p>
+      <div class="ln-intro-word" aria-hidden="true"></div>`;
+    main.append(layer);
+    const lead = layer.querySelector<HTMLElement>('.ln-intro-lead')!;
+    const box = layer.querySelector<HTMLElement>('.ln-intro-word')!;
+    lead.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }],
+      { duration: 400, delay: Math.max(0, at(600)), easing: EASE_OUT, fill: 'backwards' });
+
+    // The roll: quick at first, slowing to a stop on the real word.
+    const others = prompts.map((p) => p.word).filter((w) => w !== word);
+    const steps = 18;
+    let last = '';
+    for (let i = 0; i <= steps; i++) {
+      const x = i / steps;
+      const time = SHUFFLE_FROM + SHUFFLE_MS * (0.25 * x + 0.75 * x * x);
+      const final = i === steps;
+      let next = word;
+      if (!final) {
+        do next = others[Math.floor(Math.random() * others.length)]; while (next === last && others.length > 1);
+      }
+      last = next;
+      const gap = final ? 300 : SHUFFLE_MS * (0.25 / steps + 0.75 * (2 * x + 1 / steps) / steps);
+      if (at(time) < -150 && !final) continue;
+      later(time, () => roll(box, next, final, Math.min(160, gap * 0.85), calm));
+    }
+    later(SHUFFLE_FROM + SHUFFLE_MS, () => say(`You will be ordering based on: ${word}.`));
+
+    // The glide into the header. Both are centered, so matching the centers and
+    // the font size puts the word exactly where the header's word sits.
+    later(SLIDE_AT, () => {
+      const shown = box.querySelector<HTMLElement>('span:last-child');
+      if (!shown) return;
+      const move = (from: HTMLElement, to: HTMLElement) => {
+        const a = from.getBoundingClientRect();
+        const b = to.getBoundingClientRect();
+        const scale = parseFloat(getComputedStyle(to).fontSize) / parseFloat(getComputedStyle(from).fontSize);
+        return `translate(${b.left + b.width / 2 - (a.left + a.width / 2)}px, ${b.top + b.height / 2 - (a.top + a.height / 2)}px) scale(${scale})`;
+      };
+      const duration = calm ? 1 : SLIDE_MS;
+      box.animate([{ transform: 'none' }, { transform: move(box, parts.head) }], { duration, easing: EASE_MOVE, fill: 'forwards' });
+      lead.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, offset: 0.55 }, { opacity: 0, transform: move(lead, parts.lead) }],
+        { duration, easing: EASE_MOVE, fill: 'forwards' });
+      parts.lead.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: duration * 0.55, easing: EASE_OUT, fill: 'forwards' });
+      setTimeout(() => {
+        parts.head.style.opacity = '';
+        parts.lead.style.opacity = '';
+        layer.remove();
+      }, duration);
+    });
+
+    // The board comes in under the word as it settles.
+    later(4700, () => {
+      if (parts.bar) {
+        parts.bar.style.opacity = '';
+        parts.bar.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: EASE_OUT });
+      }
+      parts.board.style.opacity = '';
+      const ends = parts.board.querySelectorAll<HTMLElement>('.ln-end');
+      ends.forEach((e) => e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 150, easing: EASE_OUT, fill: 'backwards' }));
+      parts.board.querySelector('.ln-arrow')?.animate([{ transform: 'scaleX(0)', transformOrigin: 'left' }, { transform: 'scaleX(1)', transformOrigin: 'left' }],
+        { duration: calm ? 1 : 450, delay: 150, easing: EASE_OUT, fill: 'backwards' });
+      parts.board.querySelectorAll<HTMLElement>('.ln-slot').forEach((slot, i) =>
+        slot.animate([{ opacity: 0, transform: calm ? 'none' : 'translateY(18px) scale(0.96)' }, { opacity: 1, transform: 'none' }],
+          { duration: 360, delay: 50 + i * 40, easing: EASE_OUT, fill: 'backwards' }));
+      const count = parts.board.querySelectorAll('.ln-slot').length;
+      parts.foot.style.opacity = '';
+      parts.foot.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 50 + count * 40 + 150, easing: EASE_OUT, fill: 'backwards' });
+    });
+  }
+
+  function slideToReveal() {
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const shift = calm ? 'none' : 'translateX(-48px)';
+    const old = root.querySelector('main');
+    fading = true;
+    const done = () => {
+      fading = false;
+      if (layout !== 'reveal' || !v) return;
+      shell();
+      render();
+      root.querySelector('main')?.animate(
+        [{ opacity: 0, transform: calm ? 'none' : 'translateX(48px)' }, { opacity: 1, transform: 'none' }],
+        { duration: 380, easing: EASE_OUT });
+    };
+    if (!old) return done();
+    old.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: shift }],
+      { duration: 280, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }).finished.then(done, done);
+  }
+
+  /** One step of the roll: the old word leaves upward as the new one comes up from below. */
+  function roll(box: HTMLElement, text: string, final: boolean, duration: number, calm: boolean) {
+    const out = box.querySelector<HTMLElement>('span:last-child');
+    const span = document.createElement('span');
+    span.textContent = text;
+    box.append(span);
+    if (out) {
+      out.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: calm ? 'none' : 'translateY(-55%)' }],
+        { duration, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }).finished.then(() => out.remove(), () => {});
+    }
+    span.animate([{ opacity: 0, transform: calm ? 'none' : 'translateY(55%)' }, { opacity: 1, transform: 'none' }],
+      { duration, easing: EASE_OUT, fill: 'backwards' });
+    // The last word lands with a small settle, so the stop feels deliberate.
+    if (final && !calm) {
+      span.animate([{ transform: 'translateY(55%)', opacity: 0 }, { transform: 'translateY(-6%) scale(1.06)', opacity: 1, offset: 0.6 }, { transform: 'none', opacity: 1 }],
+        { duration: 420, easing: 'cubic-bezier(0.3, 0.7, 0.35, 1)' });
+    }
+  }
+
   // ---------- ordering ----------
 
   const canEdit = () => {
     const s = v!.room;
     const mine = me();
-    return s.phase === 'rank' && mine.playing && !mine.ready && client.now() < R.deadlineFor(roomRules(), v!.me);
+    const now = client.now();
+    return s.phase === 'rank' && mine.playing && !mine.ready && now >= s.started && now < R.deadlineFor(roomRules(), v!.me);
   };
   /** Enough of the room for the rules' deadline helpers. */
   const roomRules = () => v!.room as unknown as R.Room;
@@ -480,20 +666,25 @@ export function lineup(root: HTMLElement): void {
       const hit = seat.order[j] === key[j];
       cell.classList.add(hit ? 'is-hit' : 'is-miss');
       if (hit) {
+        // Count the point as the card lands, not as it starts to turn.
         const score = rowEl.querySelector<HTMLElement>('.ln-score')!;
-        score.textContent = String(Number(score.textContent) + 1);
-        if (animate) {
+        const add = () => {
+          score.textContent = String(Number(score.textContent) + 1);
+          if (!animate) return;
           score.classList.remove('is-pop');
           void score.offsetWidth;
           score.classList.add('is-pop');
-        }
+        };
+        if (animate) setTimeout(add, R.FLIP_ANIM_MS * 0.55);
+        else add();
       }
     }
   }
 
   function tick() {
     const s = v?.room;
-    if (!s) return;
+    // Between screens (a fade or slide) the next screen isn't built yet.
+    if (!s || fading) return;
     const now = client.now();
     if (layout === 'rank') {
       const mine = me();
@@ -504,7 +695,7 @@ export function lineup(root: HTMLElement): void {
       const total = end - s.started;
       const timer = el('#countdown');
       if (timer) {
-        kit.showCountdown(timer, end - now, total);
+        kit.showCountdown(timer, Math.min(total, end - now), total);
         timer.setAttribute('aria-label', waitingOnJudge ? `${judge!.name}’s time left` : 'Time left');
       }
       // Spoken at 1 minute, 30 and 10 seconds; not every second.
@@ -527,10 +718,12 @@ export function lineup(root: HTMLElement): void {
     }
     if (s.phase !== 'reveal' || done) return;
     const n = s.cards.length;
-    const due = skipped ? n : Math.min(n, Math.max(0, Math.floor((now - s.revealAt) / R.FLIP_MS) + 1));
-    for (let j = flipped; j < due; j++) flip(j, !skipped && now - (s.revealAt + j * R.FLIP_MS) < R.FLIP_MS);
+    const gap = R.flipGap(n);
+    const due = skipped ? n : Math.min(n, Math.max(0, Math.floor((now - s.revealAt) / gap) + 1));
+    // A screen that fell behind (or reconnected) lands the missed cards at once.
+    for (let j = flipped; j < due; j++) flip(j, !skipped && now - (s.revealAt + j * gap) < R.FLIP_ANIM_MS);
     flipped = due;
-    if (skipped || now >= s.revealAt + (n - 1) * R.FLIP_MS + 700) {
+    if (skipped || now >= R.revealEnd(s.revealAt, n)) {
       done = true;
       after();
       bar();
@@ -571,7 +764,7 @@ export function lineup(root: HTMLElement): void {
       ? `<div class="ln-next">${kit.selectField('next', 'Next Judge', judges, true, true)}
           <div class="ln-actions">${kit.startButton(act('start'), ready, 'Play again')}
           <button class="btn" data-do="settings">Change settings</button>
-          <button class="btn btn-ghost" data-do="end">End game</button></div></div>`
+          ${kit.leaveButton(act('end'), 'End game')}</div></div>`
       : kit.waitingFor(s.players[0].name);
     const markup = `<div class="ln-result" role="status"><h2>${headline()}</h2></div>${controls}`;
     if (box.dataset.markup === markup) return;

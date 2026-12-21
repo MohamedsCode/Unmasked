@@ -13,7 +13,7 @@ const games = [
     action: 'Play',
   },
   {
-    id: 'lineup', players: '2–5 players',
+    id: 'lineup', players: '2–4 players',
     description: 'Everyone puts the same cards in order by a word like “Aura”. Score a point for every card you place where the Judge did.',
     action: 'Play',
   },

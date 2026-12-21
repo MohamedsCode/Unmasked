@@ -12,17 +12,31 @@ import { buildBoard, type Rng } from '../game/board.js';
 import { prompts, type Prompt } from './prompts.js';
 
 export const RANK_MS = 120_000;
+/**
+ * The intro before each round (the word reveal, see ui/lineup.ts). The round's
+ * clock starts when it ends, so nobody loses ranking time to it.
+ */
+export const INTRO_MS = 5_200;
 export const JUDGE_EXTRA_MS = 30_000;
 /** Slack for a submit that was sent right at a deadline. */
 export const GRACE_MS = 3_000;
 /** How long the host waits for lineups before revealing without the missing ones. */
 export const COLLECT_MS = 6_000;
-/** Time between card flips in the reveal, and the pause before the first. */
-export const FLIP_MS = 1_400;
-export const REVEAL_DELAY_MS = 900;
+/** The reveal, from the cards appearing to the last one landing, never takes longer than this. */
+export const REVEAL_MAX_MS = 5_000;
+/** Pause before the first flip, so every screen has the lineups in time. */
+export const REVEAL_DELAY_MS = 400;
+/** One card's flip. The next card starts before this one lands (see flipGap). Matches lineup.css. */
+export const FLIP_ANIM_MS = 560;
+/** Time between one slot starting to flip and the next. */
+export const flipGap = (n: number) =>
+  Math.min(380, Math.floor((REVEAL_MAX_MS - REVEAL_DELAY_MS - FLIP_ANIM_MS) / Math.max(1, n - 1)));
+/** When the last card lands (host clock). */
+export const revealEnd = (revealAt: number, n: number) => revealAt + (n - 1) * flipGap(n) + FLIP_ANIM_MS;
 export const MIN_CARDS = 6;
 export const MAX_CARDS = 10;
-export const MAX_PLAYERS = 5;
+/** The Judge plus up to three guessers. */
+export const MAX_PLAYERS = 4;
 /** A seat is shown as away after this long without a message. */
 export const AWAY_MS = 10_000;
 /** A seat is freed after this long without a message. */
@@ -181,7 +195,7 @@ export function start(r: Room, now: number, rng: Rng = Math.random): void {
   r.prompt = draw(r, rng);
   r.round++;
   r.phase = 'rank';
-  r.started = now;
+  r.started = now + INTRO_MS;
   r.collecting = r.revealAt = 0;
   r.winners = [];
   r.notice = '';

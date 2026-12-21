@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { prompts } from './prompts';
 import {
   advance, COLLECT_MS, create, deal, draw, fixedSlots, GRACE_MS, join, JUDGE_EXTRA_MS, leave, move, prompt,
-  PROTECTED, RANK_MS, setReady, start, startOrder, submit, toLobby, validOrder, type Room,
+  INTRO_MS, PROTECTED, RANK_MS, MIN_CARDS, MAX_CARDS, REVEAL_DELAY_MS, REVEAL_MAX_MS, FLIP_ANIM_MS, flipGap, revealEnd, setReady, start, startOrder, submit, toLobby, validOrder, type Room,
 } from './rules';
 
 const ids = ['a', 'b', 'c', 'd', 'e'];
@@ -53,8 +53,8 @@ describe('Lineup', () => {
     const r = room(2);
     start(r, 0);
     setReady(r, 'b', true, 1);
-    expect(advance(r, RANK_MS + GRACE_MS + 1)).toBe(false);
-    expect(advance(r, RANK_MS + JUDGE_EXTRA_MS + GRACE_MS + 1)).toBe(true);
+    expect(advance(r, r.started + RANK_MS + GRACE_MS + 1)).toBe(false);
+    expect(advance(r, r.started + RANK_MS + JUDGE_EXTRA_MS + GRACE_MS + 1)).toBe(true);
     expect(r.phase).toBe('collect');
   });
 
@@ -134,6 +134,19 @@ describe('Lineup', () => {
     expect(validOrder(r, bad)).toBe(false);
   });
 
+  it('starts the clock after the intro', () => {
+    const r = room(2);
+    start(r, 1000);
+    expect(r.started).toBe(1000 + INTRO_MS);
+  });
+
+  it('keeps every reveal within 5 seconds, with overlapping flips', () => {
+    for (let n = MIN_CARDS; n <= MAX_CARDS; n++) {
+      expect(revealEnd(REVEAL_DELAY_MS, n)).toBeLessThanOrEqual(REVEAL_MAX_MS);
+      expect(flipGap(n)).toBeLessThan(FLIP_ANIM_MS);
+    }
+  });
+
   it('deals the requested count without duplicates', () => {
     for (let i = 0; i < 50; i++) {
       const cards = deal(['jjk', 'csm'], 10);
@@ -149,9 +162,9 @@ describe('Lineup', () => {
     expect(draw(r)).not.toBe(seen.at(-1));
   });
 
-  it('only lets players join between rounds, up to five', () => {
-    const r = room(5);
-    expect(() => join(r, 'f', 'Six', 0)).toThrow(/full/);
+  it('only lets players join between rounds, up to four', () => {
+    const r = room(4);
+    expect(() => join(r, 'e', 'Five', 0)).toThrow(/full/);
     const s = room(2);
     start(s, 0);
     expect(() => join(s, 'c', 'Late', 0)).toThrow(/Join after/);

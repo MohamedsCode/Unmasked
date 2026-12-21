@@ -25,7 +25,7 @@ See `src/net/rooms.ts` for transport (shared with Lineup), `src/trace/protocol.t
 
 ## Lineup
 
-Open `/?game=lineup`. Lineup has 2–5 players and uses the same PeerJS room setup as Trace: the host's browser holds the room and runs the rules, and everyone else connects only to the host.
+Open `/?game=lineup`. Lineup has 2–4 players (the Judge plus up to three guessers) and uses the same PeerJS room setup as Trace: the host's browser holds the room and runs the rules, and everyone else connects only to the host.
 
 Each round, everyone gets the same random word and 6–10 cards, and orders them at the same time. Guessers get 2 minutes and the Judge gets 2:30. A lineup stays in its player's browser until everyone is ready or out of time. Only then does it go to the host, which reveals them all at once. The host sends one reveal time on its own clock, and each browser works out its offset from the host's pings, so the cards flip in step on every screen.
 

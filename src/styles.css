@@ -383,68 +383,26 @@ input {
 
 /* ---------- countdown (kit.countdown) ---------- */
 
+/* Centered in the game bar (which is positioned), whatever sits either side. */
 .countdown {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-inline: auto;
-  font-size: 20px;
+  --red: 0%;
+  position: absolute;
+  top: 32px;
+  left: 50%;
+  translate: -50% -50%;
+  color: color-mix(in srgb, var(--danger) var(--red), var(--fg));
+  font-size: 22px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
-  transition: color 150ms var(--ease);
-}
-
-.countdown-track {
-  width: 96px;
-  height: 4px;
-  overflow: hidden;
-  border-radius: 2px;
-  background: var(--sunken);
-}
-
-.countdown-fill {
-  display: block;
-  height: 100%;
-  background: currentColor;
-  transform: scaleX(var(--left, 1));
-  transform-origin: left;
-  transition: transform 400ms linear;
-}
-
-.countdown.is-warn {
-  color: var(--warn);
-}
-
-.countdown.is-danger {
-  color: var(--danger);
-}
-
-.countdown.is-danger .countdown-time {
-  animation: countdown-pulse 1s var(--ease) infinite;
+  transition: color 400ms linear;
 }
 
 @media (max-width: 640px) {
   .countdown {
-    gap: 8px;
-    font-size: 18px;
+    top: 28px;
+    font-size: 20px;
   }
-
-  .countdown-track {
-    width: 44px;
-  }
-}
-
-@keyframes countdown-pulse {
-  50% {
-    transform: scale(1.08);
-  }
-}
-
-.countdown-time {
-  display: inline-block;
-  min-width: 3.2ch;
-  text-align: right;
 }
 
 /* ---------- home ---------- */

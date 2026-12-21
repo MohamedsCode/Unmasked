@@ -12,7 +12,7 @@ export interface HomeHandlers {
 const TAGLINES: Record<Game, string> = {
   unmasked: 'Two players. One secret character each. Talk it out.',
   trace: '2\u20135 players. Follow the clues. Be first to name the character.',
-  lineup: '2\u20135 players. Order the cards the way the Judge would.',
+  lineup: '2\u20134 players. Order the cards the way the Judge would.',
 };
 
 export function renderHome(root: HTMLElement, h: HomeHandlers, error = '', game: Game = 'unmasked'): void {

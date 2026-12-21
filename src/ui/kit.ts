@@ -28,6 +28,13 @@ export const wordmark = (game: Game) =>
 export const lobbyLeave = (act: Act) =>
   `<button class="btn btn-sm lobby-leave" ${act('leave')}>${icons.leave}Leave lobby</button>`;
 
+/**
+ * The same red button as "Leave lobby", for anything else that ends or leaves
+ * something for everyone (e.g. Lineup's End game). Full size, not btn-sm.
+ */
+export const leaveButton = (attrs: string, label: string) =>
+  `<button class="btn lobby-leave" ${attrs}>${icons.leave}${label}</button>`;
+
 /** Leave button for the in-game bar: ghost, labelled "Leave". */
 export const barLeave = (act: Act) =>
   `<button class="btn btn-sm btn-ghost bar-leave" ${act('leave')}>${icons.leave}Leave</button>`;
@@ -224,18 +231,20 @@ export const lobbyLayout = (o: LobbyOptions) => `<div class="lobby">
   </div>`;
 
 /**
- * A round timer: m:ss plus a bar that drains. Update it with showCountdown().
- * It turns amber at 30 seconds and red, with a pulse, at 10.
+ * A round timer: m:ss, centered at the top of the game bar. Update it with
+ * showCountdown(). Over the last 30 seconds it shifts gradually to red.
  */
 export const countdown = (id = 'countdown') =>
-  `<div class="countdown" id="${id}" role="timer" aria-label="Time left"><span class="countdown-time">0:00</span><span class="countdown-track" aria-hidden="true"><span class="countdown-fill"></span></span></div>`;
+  `<div class="countdown" id="${id}" role="timer" aria-label="Time left"><span class="countdown-time">0:00</span></div>`;
+
+/** How long before the end the timer starts turning red. */
+const COUNTDOWN_RED_MS = 30_000;
 
 export function showCountdown(el: HTMLElement, msLeft: number, totalMs: number): void {
-  const s = Math.max(0, Math.ceil(msLeft / 1000));
+  const left = Math.max(0, Math.min(msLeft, totalMs));
+  const s = Math.ceil(left / 1000);
   el.querySelector('.countdown-time')!.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-  el.style.setProperty('--left', String(Math.min(1, Math.max(0, msLeft / totalMs))));
-  el.classList.toggle('is-warn', s <= 30 && s > 10);
-  el.classList.toggle('is-danger', s <= 10);
+  el.style.setProperty('--red', `${Math.round((1 - Math.min(1, left / COUNTDOWN_RED_MS)) * 100)}%`);
 }
 
 /**

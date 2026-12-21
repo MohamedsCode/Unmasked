@@ -12,7 +12,7 @@ Shared parts come from [`src/ui/kit.ts`](../src/ui/kit.ts). Never hand-write the
 |---|---|
 | Lobby (header, info panel, setup panel) | `lobbyLayout()`, then `fitLobby()` after every render and on resize |
 | Wordmark | `wordmark()` |
-| Leave buttons | `lobbyLeave()` in the lobby (red, "Leave lobby"), `barLeave()` in game (ghost, "Leave") |
+| Leave buttons | `lobbyLeave()` in the lobby (red, "Leave lobby"), `barLeave()` in game (ghost, "Leave"), `leaveButton()` for anything else that ends or leaves something for everyone (same red, e.g. End game) |
 | In-game top bar | `gameBar()` |
 | Panel headings | `heading()`: title left, short muted count right |
 | Lobby code and invite | `invite()` and `copyInvite()` |
@@ -21,7 +21,7 @@ Shared parts come from [`src/ui/kit.ts`](../src/ui/kit.ts). Never hand-write the
 | Sliders | `slider()` and `showSlider()`; `snapSlider()` to catch on round numbers |
 | Start | `startControls()`, `startButton()`, `waitingFor()` |
 | Dropdowns | `selectField()`; pass `inline` to put the label beside it |
-| Round timers | `countdown()` and `showCountdown()`: amber at 0:30, red at 0:10 |
+| Round timers | `countdown()` and `showCountdown()`: centered at the top of the game bar, shifting gradually to red over the last 30 seconds |
 | Fitting other screens | `fitValue()`: the largest size of a CSS variable at which the page doesn't scroll |
 | Dialogs | a `<dialog class="dialog">` with an `h2`, text and a Close button |
 | Screen reader messages | a `<p class="sr-only" role="status">` |
