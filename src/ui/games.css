@@ -1,112 +1,252 @@
-﻿.games-scene {
-  z-index: -1;
-  background: #101113;
-  isolation: isolate;
-}
-.games-drift {
-  position: absolute;
-  inset: -120px -680px;
-  background:
-    radial-gradient(ellipse at 24% 30%, #62636a, transparent 41%),
-    radial-gradient(ellipse at 74% 74%, #464950, transparent 45%),
-    repeating-linear-gradient(125deg, #111215 0 85px, #43464b 88px 166px, #222429 170px 240px);
-  background-size: 640px 540px;
-  filter: blur(36px);
-  opacity: .44;
-  animation: drift 75s linear infinite;
-}
-.games-scene::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse, transparent 15%, #06070a99);
-}
-@keyframes drift { to { transform: translateX(640px); } }
+﻿/* ---------- game hub ---------- */
+
+.unmasked { --ink: var(--accent-hi); --ink-rgb: 255, 115, 84; }
+.trace { --ink: #82ddbe; --ink-rgb: 130, 221, 190; }
 
 .games {
-  width: min(820px, 100% - 40px);
+  width: min(900px, 100% - 48px);
   margin: auto;
   min-height: 100svh;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 48px 0;
+  padding: 56px 0 40px;
 }
-.games h1 {
-  margin: 0 0 32px;
-  font-size: clamp(30px, 5vw, 42px);
-  letter-spacing: -.045em;
-  line-height: 1.1;
+
+.games-intro,
+.game-card,
+.games-foot {
+  animation: rise 640ms var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 90ms + 120ms);
 }
+.games-intro { --i: -1; margin-bottom: 36px; }
+.games-foot { --i: 2.5; }
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+}
+
+.games-intro .eyebrow { margin: 0 0 10px; color: var(--accent-hi); }
+.games-intro h1 {
+  margin: 0;
+  font-size: clamp(34px, 5.4vw, 52px);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1.04;
+}
+.games-sub {
+  margin-top: 12px;
+  max-width: 46ch;
+  color: var(--fg-2);
+  font-size: 17px;
+  text-wrap: pretty;
+}
+
 .game-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 24px;
 }
-.unmasked { --ink: var(--accent-hi); }
-.trace { --ink: #82ddbe; }
-.game-choice {
+
+/* ---------- card ---------- */
+
+.game-card {
+  --pad: 28px;
+  position: relative;
   display: flex;
   flex-direction: column;
-  position: relative;
   overflow: hidden;
   color: inherit;
   text-decoration: none;
-  background: var(--panel);
+  background: linear-gradient(180deg, rgba(21, 21, 24, 0.94), rgba(16, 16, 19, 0.96));
   border-radius: var(--radius-lg);
-  box-shadow: 0 0 0 1px var(--line-strong), var(--shadow-lg);
-  transition: transform 240ms var(--ease), box-shadow 240ms var(--ease);
-  --pad: 28px;
+  box-shadow: 0 0 0 1px var(--line-strong), var(--hl), var(--shadow-lg);
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 260ms var(--ease),
+    box-shadow 260ms var(--ease);
 }
+/* pointer-following light (position set from games.ts) */
+.game-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 0), rgba(var(--ink-rgb), 0.12), transparent 60%);
+  opacity: 0;
+  transition: opacity 300ms var(--ease);
+}
+.game-card:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+
 .game-art {
   position: relative;
   overflow: hidden;
-  aspect-ratio: 420 / 180;
+  aspect-ratio: 420 / 170;
+  isolation: isolate;
 }
-.game-art img {
+.art-svg {
+  display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  transition: transform 400ms var(--ease);
+  transition: transform 600ms var(--ease);
 }
-.game-art .backdrop-grain { opacity: .34; }
+.game-art .backdrop-grain { opacity: 0.3; }
+
+.game-status {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px 5px 9px;
+  border-radius: 999px;
+  background: rgba(11, 11, 13, 0.78);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(8px);
+  color: var(--fg-2);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.game-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.game-status.is-live { color: var(--fg); }
+.game-status.is-live .game-status-dot {
+  background: var(--ok);
+  box-shadow: 0 0 0 0 rgba(61, 220, 132, 0.6);
+  animation: pulse 2.2s ease-out infinite;
+}
+@keyframes pulse {
+  70%, 100% { box-shadow: 0 0 0 7px rgba(61, 220, 132, 0); }
+}
+
+.game-body {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 22px var(--pad) var(--pad);
+}
+.game-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
 .game-logo {
-  margin: 24px var(--pad) 12px;
-  font-size: clamp(38px, 5.7vw, 54px);
+  margin: 0;
+  font-size: clamp(36px, 4.6vw, 48px);
   font-weight: 800;
-  letter-spacing: -.055em;
+  letter-spacing: -0.055em;
   line-height: 1;
 }
 .game-logo span, .trace .wordmark span { color: var(--ink); }
-.game-summary, .game-more {
-  margin: 0 var(--pad);
-  color: var(--fg-2);
-  text-wrap: pretty;
-}
-.game-count {
-  display: flex;
+.game-players {
+  display: inline-flex;
+  flex: none;
   align-items: center;
-  gap: 8px;
-  margin: 18px var(--pad) 24px;
+  gap: 6px;
+  color: var(--fg-2);
   font-size: 14px;
   font-weight: 500;
+  white-space: nowrap;
 }
-.game-more {
+.game-pitch {
+  color: var(--fg);
+  font-size: 16px;
+  text-wrap: pretty;
+}
+.game-detail {
+  margin-top: 6px;
+  color: var(--muted);
   font-size: 14px;
-  padding-bottom: 20px;
+  text-wrap: pretty;
 }
-.game-action {
-  margin: auto var(--pad) 0;
-  border-top: 1px solid var(--line-strong);
-  padding: 15px 0;
+
+.game-cta {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  min-height: 48px;
+  margin-top: auto;
+  padding: 0 16px 0 18px;
+  border-radius: var(--radius);
   font-size: 15px;
-  font-weight: 600;
-  transition: color 180ms;
+  font-weight: 650;
+  translate: 0 0;
+  transition:
+    background 200ms var(--ease),
+    box-shadow 200ms var(--ease),
+    color 200ms var(--ease);
 }
-.game-action span { font-size: 22px; line-height: 1; transition: transform 200ms var(--ease); }
+.game-body > .game-detail { margin-bottom: 24px; }
+.game-cta .icon { transition: transform 220ms var(--ease); }
+
+/* the playable game gets the primary button; the preview gets a quiet one */
+.unmasked .game-cta {
+  background: linear-gradient(180deg, var(--accent-hi), var(--accent-lo));
+  color: var(--on-accent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 1px 2px rgba(0, 0, 0, 0.5),
+    0 8px 22px -8px rgba(255, 91, 58, 0.55);
+}
+.trace .game-cta {
+  background: linear-gradient(180deg, var(--control), var(--control-2));
+  box-shadow: 0 0 0 1px var(--line-strong), var(--hl);
+  color: var(--fg);
+}
+
+/* ---------- art motion ---------- */
+
+/* the mask glances around the room, and blinks now and then */
+.mask-pupils { animation: glance 7s var(--ease) infinite 1.2s; }
+.mask-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blink 7s ease-in-out infinite 1.2s;
+}
+@keyframes glance {
+  0%, 14% { transform: translateX(0); }
+  20%, 38% { transform: translateX(-13px); }
+  46%, 64% { transform: translateX(11px); }
+  72%, 100% { transform: translateX(0); }
+}
+@keyframes blink {
+  0%, 85%, 91%, 100% { transform: scaleY(1); }
+  88% { transform: scaleY(0.08); }
+}
+
+/* the fingerprint's ridges are traced in, one after another */
+.ridge {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: trace-in 1.5s cubic-bezier(0.55, 0, 0.25, 1) forwards;
+  animation-delay: calc(450ms + var(--r) * 90ms);
+}
+@keyframes trace-in { to { stroke-dashoffset: 0; } }
+
+/* ---------- footer ---------- */
+
+.games-foot {
+  margin-top: 28px;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+/* ---------- trace preview page ---------- */
+
 .games-back {
   align-self: flex-start;
   color: var(--fg-2);
@@ -118,49 +258,39 @@
 .trace .panel h2 { margin: 0; font-size: 20px; }
 .trace .panel p { margin-top: 14px; color: var(--fg-2); }
 
+/* ---------- interaction ---------- */
+
 @media (hover: hover) and (pointer: fine) {
-  .game-more {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    margin: 0;
-    aspect-ratio: 420 / 180;
-    display: grid;
-    align-items: end;
-    padding: 18px var(--pad);
-    color: white;
-    background: linear-gradient(#0b0b0d55, #0b0b0de8 68%);
-    opacity: 0;
-    transition: opacity 200ms var(--ease);
+  .game-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 0 0 1px rgba(var(--ink-rgb), 0.7), var(--hl), 0 30px 60px -20px rgba(0, 0, 0, 0.8), 0 0 50px -18px rgba(var(--ink-rgb), 0.45);
   }
-  .game-more p { transform: translateY(6px); transition: transform 220ms var(--ease); }
-  .game-choice:is(:hover, :focus-visible) {
-    transform: translateY(-4px);
-    box-shadow: 0 0 0 1px var(--ink), var(--shadow-lg);
-  }
-  .game-choice:is(:hover, :focus-visible) .game-more { opacity: 1; }
-  .game-choice:is(:hover, :focus-visible) .game-more p { transform: none; }
-  .game-choice:is(:hover, :focus-visible) img { transform: scale(1.045); }
-  .game-choice:is(:hover, :focus-visible) .game-action { color: var(--ink); }
-  .game-choice:is(:hover, :focus-visible) .game-action span { transform: translateX(5px); }
+  .game-card:hover::after { opacity: 1; }
+  .game-card:hover .art-svg { transform: scale(1.05); }
+  .game-card:hover .game-cta .icon { transform: translateX(4px); }
+  .unmasked:hover .game-cta { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 1px 2px rgba(0, 0, 0, 0.5), 0 10px 28px -8px rgba(255, 91, 58, 0.75); }
+  .trace:hover .game-cta { box-shadow: 0 0 0 1px rgba(var(--ink-rgb), 0.55), var(--hl); color: var(--ink); }
+  /* the eyes look straight at you when you pick them */
+  .unmasked:hover .mask-pupils { animation: none; transform: translateX(0); }
 }
-@media (max-width: 700px) {
-  .games { width: min(430px, 100% - 32px); padding: 32px 0; }
-  .games h1 { margin-bottom: 22px; }
-  .game-list { grid-template-columns: 1fr; gap: 18px; }
-  .game-choice { --pad: 20px; }
-  .game-logo { margin-top: 16px; margin-bottom: 8px; }
-  .game-count { margin-block: 12px; }
-  .game-summary { font-size: 15px; }
-  .game-action { padding: 12px 0; }
+.game-card:active { transform: translateY(-1px) scale(0.99); transition-duration: 90ms; }
+
+@media (max-width: 720px) {
+  .games { width: min(460px, 100% - 32px); padding: 32px 0 28px; justify-content: flex-start; }
+  .games-intro { margin-bottom: 24px; }
+  .games-sub { font-size: 16px; }
+  .game-list { grid-template-columns: 1fr; gap: 16px; }
+  .game-card { --pad: 20px; }
+  .game-art { aspect-ratio: 420 / 140; }
+  .game-body { padding-top: 18px; }
+  .game-head { margin-bottom: 8px; }
+  .game-body > .game-detail { margin-bottom: 18px; }
+  .games-foot { margin-top: 22px; }
 }
-@media (hover: none), (pointer: coarse) {
-  .game-art { max-height: 112px; }
-  .game-more { padding-bottom: 14px; }
-  .game-choice:active { opacity: .88; }
-}
+
 @media (prefers-reduced-motion: reduce) {
-  .games-drift { animation: none; }
-  .game-choice, .game-choice * { transition: none !important; transform: none !important; }
+  .games-intro, .game-card, .games-foot, .mask-pupils, .mask-eyes, .game-status-dot { animation: none !important; }
+  .ridge { animation: none; stroke-dashoffset: 0; }
+  .game-card, .game-card *, .game-card::after { transition: none !important; }
+  .game-card:hover, .game-card:active, .game-card:hover .art-svg { transform: none; }
 }
