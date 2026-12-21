@@ -1,6 +1,7 @@
-import { categories, categoryPoster, lookupCharacter } from '../categories';
+import { getCategories, lookupCharacter } from '../categories';
 import { pool, type View } from '../trace/rules';
 import { portraitInner } from './grid';
+import * as kit from './kit';
 import { esc } from './util';
 
 /** Smallest board the size slider allows (or the whole pool, if smaller). */
@@ -13,9 +14,10 @@ export const host = (v: View) => v.me === v.players[0].id;
 export const giver = (v: View) => v.me === v.giver;
 export const missed = (v: View) => v.players.some(p => p.id === v.me && p.missed);
 export const turn = (v: View) => v.clues.length + Number(v.phase === 'clue');
-const roleMenu = (v: View) => `<label class="tr-role">${v.phase === 'result' ? 'Next clue giver' : 'Clue giver'}
-  <select class="field" id="giver" ${host(v) ? '' : 'disabled'}>${v.players.map(p =>
-    `<option value="${p.id}" ${p.id === v.giver ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>`;
+const roleMenu = (v: View) => kit.selectField('giver', v.phase === 'result' ? 'Next clue giver' : 'Clue giver',
+  v.players.map(p => ({ value: p.id, label: p.name, selected: p.id === v.giver })), host(v));
+/** Wires a kit control to the click handler in trace.ts: data-do, plus data-value. */
+export const act: kit.Act = (action, value) => `data-do="${action}"${value ? ` data-value="${esc(value)}"` : ''}`;
 
 export function roster(v: View, lobby = false) {
   const guesses = players(v);
@@ -37,37 +39,26 @@ export function roster(v: View, lobby = false) {
 
 export function lobby(v: View) {
   const max = pool(v.series).length - 1;
-  const min = Math.min(MIN_SIZE, max);
   const size = Math.min(max, v.size);
-  const pct = max > min ? (size - min) / (max - min) * 100 : 100;
-  const waiting = v.players.length < 2 ? 'Invite a friend to start.' :
-    v.players.some(p => p.away) ? 'Waiting for players to reconnect…' : '';
-  const disabled = host(v) ? '' : 'disabled';
-  return `<section class="tr-lobby">
-    <div class="panel">
-      <div class="tr-kicker">Lobby code</div>
-      <div class="tr-code">${v.code}</div>
-      <button data-do="copy" class="btn btn-wide">Copy invite link</button>
-      ${roster(v, true)}${roleMenu(v)}
-      <p class="tr-help">${giver(v) ? 'You’ll pick a secret character, then give clues using other characters.' : 'You’ll get one guess per clue. The first correct guess wins.'}</p>
-      <button class="link" data-do="rules">How to play</button>
-    </div>
-    <div class="panel">
-      <div class="tr-kicker">Series <span>${v.series.length} selected</span></div>
-      <div class="tr-series">${categories.map(c => `<button class="toggle" data-do="category" data-value="${c.id}"
-        aria-pressed="${v.series.includes(c.id)}" ${disabled || (v.series.length === 1 && v.series.includes(c.id) ? 'disabled title="Select another series first"' : '')}>
-        <img alt="" src="${esc(categoryPoster(c) ?? '')}" class="toggle-poster">
-        <span class="toggle-copy">${esc(c.name)}<small>${c.characters.length} characters</small></span>
-      </button>`).join('')}</div>
-      <div class="tr-size">
-        <label class="tr-kicker" for="size">Board size <span><b id="size-value">${size}</b> characters</span></label>
-        ${host(v) ? `<input id="size" class="range" type="range" min="${min}" max="${max}" value="${size}" style="--pct: ${pct}%">` : ''}
-      </div>
-      ${size === max ? '<p class="tr-help">One character is reserved for clues.</p>' : ''}
-      ${host(v) ? `${waiting ? '<p class="tr-help">' + waiting + '</p>' : ''}<button class="btn btn-primary btn-wide" data-do="start" ${waiting ? 'disabled' : ''}>Start game</button>` :
-      `<p class="tr-help">Waiting for ${names(v,v.players[0].id)} to start.</p>`}
-    </div>
-  </section>`;
+  const chosen = getCategories(v.series);
+  const slider = kit.slider({ id: 'size', label: 'Board size', value: size, min: Math.min(MIN_SIZE, max), max, editable: host(v) });
+  const ready = v.players.length >= 2 && !v.players.some(p => p.away);
+  const setup = host(v)
+    ? kit.categoryPicker(v.series, act, c => v.series.length === 1 && v.series.includes(c.id)) +
+      kit.startControls(slider, kit.BOARD_NOTE, kit.startButton(act('start'), ready))
+    : `<div class="lobby-summary">${kit.categorySummary(chosen)}
+        <div class="lobby-block">${slider}<p class="hint">${kit.BOARD_NOTE}</p></div>
+      </div>${kit.waitingFor(v.players[0].name)}`;
+  const seats = v.players.map((p, i): kit.Seat => ({
+    name: p.name, online: !p.away,
+    role: (i === 0 ? 'Host' : 'Player') + (p.id === v.me ? ' (you)' : ''),
+    status: p.away ? 'Reconnecting…' : p.id === v.giver ? 'Clue giver' : 'Guesser',
+  }));
+  const extra = `<div class="lobby-extra">${roleMenu(v)}<button class="link" data-do="rules">How to play</button></div>`;
+  return kit.lobbyLayout({
+    game: 'trace', act, selected: chosen.length, setup,
+    info: kit.invite(v.code, act) + kit.seats(seats, 5, 'Waiting for players…', extra),
+  });
 }
 
 function clueRow(c: View['clues'][number], index: number) {
@@ -92,7 +83,7 @@ export function result(v: View) {
     <h2>${nameOf(v.answer)}</h2><p class="muted">${esc(lookupCharacter(v.answer)!.category.name)}</p>
     <button class="link" data-do="history">View clues</button>
     <div class="tr-scores">${v.players.map(p => `<span>${esc(p.name)} <b>${p.score}</b></span>`).join('')}</div>
-    ${roleMenu(v)}
+    <div class="tr-next">${roleMenu(v)}</div>
     ${host(v) ? '<button class="btn btn-primary btn-wide" data-do="start">Play again</button><button class="btn btn-ghost btn-wide" data-do="lobby">Back to lobby</button>' :
       '<p class="tr-help">Waiting for the host to start another round.</p>'}
   </section>`;

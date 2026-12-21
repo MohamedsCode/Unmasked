@@ -6,7 +6,8 @@ import { pool, type Command, type View } from '../trace/rules';
 import { setBackdrop } from './backdrop';
 import { fillGrid } from './grid';
 import { renderHome } from './home';
-import { giver, historyRows, host, info, lobby, missed, nameOf, portrait, result, roster, turn } from './tracePanels';
+import * as kit from './kit';
+import { act, giver, historyRows, host, info, lobby, missed, nameOf, portrait, result, roster, turn } from './tracePanels';
 import { esc } from './util';
 
 type Direction = Command['direction'];
@@ -22,8 +23,6 @@ export function trace(root: HTMLElement) {
   let guessing = false, inspect = false;
   let searchText = '', filter = '', pickerScroll = 0;
   let submitting = false;
-  let dragging = false, holding = 0;
-  const caught = new Set<number>();
   let notes = new Set<string>();
   const cards = new Map<string, HTMLButtonElement>();
   const el = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
@@ -89,10 +88,11 @@ export function trace(root: HTMLElement) {
       history.replaceState(null, '', '?game=trace');
       gridKey = '';
       cards.clear();
-      root.innerHTML = `<main class="trace tr">
-        <header><strong>trace<span>.</span></strong><b id="round-label"></b>
-        ${layout === 'board' ? '<button class="btn btn-ghost" data-do="room">Room</button>' : ''}
-        <button class="btn btn-ghost" data-do="leave">Leave</button></header>
+      // The lobby carries its own header (kit.lobbyLayout); every other screen gets the game bar.
+      root.innerHTML = `<main class="trace room ${layout === 'lobby' ? '' : 'tr'}">
+        ${layout === 'lobby' ? '' : kit.gameBar('trace',
+          `<span class="bar-code" title="Lobby code">${v.code}</span><b class="bar-round" id="round-label"></b>`,
+          (layout === 'board' ? '<button class="btn btn-sm btn-ghost" data-do="room">Room</button>' : '') + kit.barLeave(act))}
         <div class="tr-error" role="alert"></div>
         <div id="trace-content">${layout === 'board' ? `<div class="tr-play">
           <aside class="panel"><div id="info" aria-live="polite"></div><div id="actions"></div></aside>
@@ -102,21 +102,24 @@ export function trace(root: HTMLElement) {
       </main>`;
       window.scrollTo(0,0);
     }
-    el('#round-label').textContent = layout === 'board' ? (v.phase === 'pick' ? (giver(v) ? 'Pick a secret' : 'Get ready') : 'Turn ' + turn(v)) : '';
+    barHeight();
+    const roundLabel = root.querySelector('#round-label');
+    if (roundLabel) roundLabel.textContent = layout === 'board' ? (v.phase === 'pick' ? (giver(v) ? 'Pick a secret' : 'Get ready') : 'Turn ' + turn(v)) : '';
     if (layout !== 'board') {
       const focused = document.activeElement as HTMLElement;
       const selector = focused.id === 'size' || focused.id === 'giver' ? '#' + focused.id :
         focused.dataset.value ? '[data-value="' + CSS.escape(focused.dataset.value) + '"]' : '';
       // Mid-drag, keep the value the host is sliding to rather than the last one sent.
-      const editing = focused.id === 'size' && dragging && (focused as HTMLInputElement).value;
+      const editing = focused.id === 'size' && dragging() && (focused as HTMLInputElement).value;
       el('#trace-content').innerHTML = layout === 'lobby' ? lobby(v) : result(v);
       if (!changedLayout && selector) {
         if (editing && el('#size')) {
           el<HTMLInputElement>('#size').value = editing;
-          onSize(el<HTMLInputElement>('#size'));
+          kit.showSlider(el<HTMLInputElement>('#size'));
         }
         el(selector)?.focus({ preventScroll: true });
       }
+      kit.fitLobby(root.querySelector('.lobby'));
       if (layout === 'result' && changedLayout) {
         el('h1').tabIndex = -1;
         el('h1').focus({ preventScroll: true });
@@ -223,38 +226,22 @@ export function trace(root: HTMLElement) {
   root.addEventListener('error', e => {
     if (e.target instanceof HTMLImageElement) e.target.remove();
   }, true);
-  // Board size slider: while dragging, the thumb catches on multiples of 12 when it comes near one.
-  // Each mark catches once per drag, so sliding back to a nearby value is never fought.
-  root.addEventListener('pointerdown', e => {
-    if ((e.target as Element).id !== 'size') return;
-    dragging = true;
-    holding = 0;
-    caught.clear();
+  const dragging = kit.snapSlider(root, 'size', SNAP);
+  let resizeFrame = 0;
+  addEventListener('resize', () => {
+    cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(() => {
+      kit.fitLobby(root.querySelector('.lobby'));
+      barHeight();
+    });
   });
-  const release = () => { dragging = false; };
-  window.addEventListener('pointerup', release);
-  window.addEventListener('pointercancel', release);
-  function onSize(field: HTMLInputElement) {
-    const min = +field.min, max = +field.max;
-    let n = +field.value;
-    if (dragging) {
-      // Near = within ~8px of the mark, but at least 2 and at most 3 values.
-      const near = Math.min(3, Math.max(2, Math.round(8 * (max - min) / (field.clientWidth || 1))));
-      const mark = Math.round(n / SNAP) * SNAP;
-      const inZone = Math.abs(n - mark) <= near && mark >= min && mark <= max;
-      if (holding && (!inZone || mark !== holding)) holding = 0;
-      if (inZone && !caught.has(mark)) {
-        caught.add(mark);
-        holding = mark;
-      }
-      if (holding) n = holding;
-      field.value = String(n);
-    }
-    field.style.setProperty('--pct', (max > min ? (n - min) / (max - min) * 100 : 100) + '%');
-    el('#size-value').textContent = String(n);
+  /** Sticky panels sit under the sticky game bar, whose height changes when it wraps. */
+  function barHeight() {
+    const bar = root.querySelector<HTMLElement>('.bar');
+    if (bar) root.style.setProperty('--bar-h', bar.offsetHeight + 'px');
   }
   root.addEventListener('input', e => {
-    if ((e.target as Element).id === 'size') onSize(e.target as HTMLInputElement);
+    if ((e.target as Element).id === 'size') kit.showSlider(e.target as HTMLInputElement);
     if ((e.target as Element).closest('#tools')) {
       searchText = el<HTMLInputElement>('#tools input').value;
       filter = el<HTMLSelectElement>('#tools select').value;
@@ -277,7 +264,7 @@ export function trace(root: HTMLElement) {
   });
   root.addEventListener('click', async e => {
     const button = (e.target as Element).closest('button');
-    if (!button || button.disabled || !layout) return;
+    if (!button || button.disabled || button.ariaDisabled === 'true' || !layout) return;
     if (submitting && button.closest('.grid, #actions')) return;
     const { id, do: action, value } = button.dataset;
     if (id) {
@@ -288,16 +275,7 @@ export function trace(root: HTMLElement) {
       return;
     }
     switch (action) {
-      case 'copy': {
-        const url = location.origin + location.pathname + '?game=trace&join=' + v.code;
-        try {
-          await navigator.clipboard.writeText(url);
-          const old = button.textContent;
-          button.textContent = 'Copied';
-          setTimeout(() => button.textContent = old, 1400);
-        } catch { modal(`<p>${esc(url)}</p>`); }
-        return;
-      }
+      case 'copy': return kit.copyInvite(button, location.origin + location.pathname + '?game=trace&join=' + v.code);
       case 'room': return modal(`<h2>Room ${v.code}</h2>
         <button class="btn btn-wide" data-do="rules">How to play</button>
         ${host(v) ? '<button class="btn btn-wide" data-do="reset">Back to lobby</button>' : ''}`);

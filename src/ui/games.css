@@ -1,5 +1,5 @@
 ﻿.unmasked { --ink: var(--accent-hi); }
-.trace { --ink: #82ddbe; }
+.trace { --ink: var(--accent); }
 .soon { --ink: #a99bff; }
 
 .games {
@@ -60,7 +60,7 @@
   letter-spacing: -0.055em;
   line-height: 1;
 }
-.game-logo span, .trace .wordmark span { color: var(--ink); }
+.game-logo span { color: var(--ink); }
 .game-pitch { color: var(--fg-2); text-wrap: pretty; }
 
 .game-foot {
@@ -97,8 +97,6 @@
   margin-bottom: 24px;
 }
 .games-back:hover { color: white; }
-.trace .panel h2 { margin: 0; font-size: 20px; }
-.trace .panel p { margin-top: 14px; color: var(--fg-2); }
 
 @media (hover: hover) and (pointer: fine) {
   .game-card:not(.soon):hover { box-shadow: 0 0 0 1px var(--ink), var(--shadow-lg); }

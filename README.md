@@ -1,24 +1,36 @@
 # Unmasked
 
-A two-player guessing game with anime and video game characters. You each secretly pick someone from the board, then ask each other yes-or-no questions out loud until one of you works out who the other picked.
+Guessing games with anime and video game characters, played with friends in the browser. There are two so far: **Unmasked** for two players and **Trace** for two to five.
 
-**[Play it here](https://guesswho-murex.vercel.app)**. It runs in the browser, with nothing to install and no sign-up.
+**[Play it here](https://guesswho-murex.vercel.app)**. There's nothing to install and no sign-up. One person makes a lobby and sends the code to everyone else.
 
-![A game in progress on a laptop and a phone](docs/media/play.gif)
+![The game picker: Unmasked, Trace and a third game on the way](docs/media/hub.jpg)
 
-## How to play
+## Unmasked · 2 players
 
-1. Open the site, type your name and **create a lobby**. You'll get a four-letter code.
-2. Send the code or the invite link to a friend. They open the site and **join** with it.
-3. Choose which series to play with. You can mix several, and pick how many characters go on the board (50 by default).
-4. Each of you picks a **secret character** and locks it in. Neither of you can see the other's pick.
-5. Ask each other questions out loud, on a call or in the same room. *"Do they have white hair?" "Are they a villain?"*
-6. **Tap a character to rule them out**, and tap again to bring them back. Your board is only on your screen.
-7. When someone makes a guess, the host hits **Reveal** and both characters appear on both screens.
+You and a friend each pick a secret character from the same board, then take turns asking yes-or-no questions out loud until one of you guesses who the other picked.
 
-Then hit **Play again** for a fresh board.
+![Unmasked: setting up a lobby, picking characters and ruling them out, on a laptop and a phone](docs/media/unmasked.gif)
 
-![Creating and joining a lobby](docs/media/join.gif)
+1. Type your name and **create a lobby**. You'll get a four-letter code and an invite link to send.
+2. Choose which series to play with. You can mix as many as you like and set how many characters go on the board.
+3. Each of you picks a **secret character** and locks it in.
+4. Ask questions out loud, on a call or in the same room. *"Do they have white hair?" "Are they a villain?"*
+5. **Tap a character to rule them out**, and tap again to bring them back. Only you can see your board.
+6. When someone makes a guess, the host hits **Reveal** and both picks show up on both screens.
+
+## Trace · 2–5 players
+
+One player is the clue giver. They pick a secret character and give clues by naming other characters: *"similar to Gojo"* or *"different from Luffy"*. It's up to everyone else to work out what the clue is about, whether that's the hair, the powers or the job. Each player gets one guess per clue, and the first right guess wins the round.
+
+![Trace: the clue giver sends clues on a laptop while a guesser rules out characters and guesses on a phone](docs/media/trace.gif)
+
+1. Create a lobby and invite up to four people.
+2. The host picks the series, the board size and who gives the clues first.
+3. The clue giver locks in a secret character from the board.
+4. Each turn they choose any character from the chosen series, even one that isn't on the board, and say whether the secret is **similar to** or **different from** them.
+5. Everyone else rules out faces on their own board, then makes one guess. A wrong guess shows a red ×, and the next clue follows.
+6. Whoever guesses right first gets the point, and the host picks the next clue giver.
 
 ## The characters
 
@@ -36,24 +48,19 @@ Then hit **Play again** for a fresh board.
 | Overwatch | All 55 heroes |
 | Deadlock | All 44 heroes |
 
-When you mix series, the board is split evenly between them and a new random set is drawn every round.
-
-<p>
-  <img src="docs/media/lobby.jpg" alt="The lobby, with three series selected and the board set to 50 characters" width="66%">
-  <img src="docs/media/board-phone.jpg" alt="The board on a phone" width="30%">
-</p>
-
-![The reveal at the end of a round](docs/media/reveal.jpg)
+Both games use the same characters. When you mix series, the board is split evenly between them, and a new random set is drawn every round.
 
 ## Good to know
 
-- It works on phones, tablets and computers. Two people on any mix of devices can play together.
-- The two browsers connect directly to each other. The site records an anonymous round ID when the host starts play with both players connected so the admin can see how many rounds have started.
-- Refreshing the page or losing your connection for a moment won't end the game. You'll be put back where you were.
-- The talking happens outside the game, so it's best played on a call or sitting together.
+- It works on phones, tablets and computers, and people on different devices can play together.
+- The lobby fits on one screen at any size, so nobody has to scroll to find the start button.
+- Players' browsers connect directly to each other. Your secret character never leaves your browser until it's revealed.
+- Refreshing the page or dropping your connection for a moment won't end the game. You'll be put back where you were.
+- All the talking happens outside the game, so it's best played on a call or in the same room.
+- In Unmasked, the site records an anonymous round ID when the host starts play with both players connected, so the admin can see how many rounds have started. Trace doesn't send anything to the site.
 
 ---
 
-Character art comes from each series' fan wiki and belongs to its creators. Unmasked isn't affiliated with any of them.
+Character art comes from each series' fan wiki and belongs to its creators. This project isn't affiliated with any of them.
 
 Want to run it yourself or add a series? See the [developer notes](docs/DEVELOPMENT.md).

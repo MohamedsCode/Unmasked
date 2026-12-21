@@ -1,11 +1,12 @@
 import { fillGrid, portraitInner } from './grid';
-import { categoryGroups, categoryPoster, getCategories, lookupCharacter, type Category, type Character } from '../categories';
+import { getCategories, lookupCharacter, type Category, type Character } from '../categories';
 import type { Player, Room } from '../game/room';
 import { canStartPicking, canStartPlaying } from '../game/room';
 import type { AnySession, View } from '../game/session';
+import * as kit from './kit';
 import { setBackdrop } from './backdrop';
 import { icons } from './icons';
-import { esc, initials } from './util';
+import { esc } from './util';
 
 /**
  * The room screen. The top section is re-rendered from the view on every
@@ -52,7 +53,7 @@ export class RoomScreen {
     addEventListener('resize', () => {
       cancelAnimationFrame(resizeFrame);
       resizeFrame = requestAnimationFrame(() => {
-        this.fitLobby();
+        kit.fitLobby(this.top.querySelector('.lobby'));
         this.fitGrid();
       });
     });
@@ -76,39 +77,8 @@ export class RoomScreen {
     if (room?.phase === 'lobby') prefetch(getCategories(room.categoryIds));
     this.updateHint(v, room);
     this.updateGrid(v, room);
-    this.fitLobby();
+    kit.fitLobby(this.top.querySelector('.lobby'));
     this.fitGrid();
-  }
-
-  /**
-   * Keep the whole lobby on one screen. Step by step, until the page no longer
-   * scrolls: shrink the category tiles (down to LOBBY_TILE_MIN), then tighten
-   * the spacing, then drop the character counts inside the tiles, then the
-   * setup title. If nothing fits, the page scrolls at the most compact step.
-   */
-  private fitLobby(): void {
-    const lobby = this.top.querySelector<HTMLElement>('.lobby');
-    if (!lobby) return;
-    const page = document.documentElement;
-    const set = (h: number) => lobby.style.setProperty('--tile', `${h}px`);
-    const fits = () => page.scrollHeight <= innerHeight;
-    for (const step of [0, 1, 2, 3]) {
-      lobby.classList.toggle('is-tight', step >= 1);
-      lobby.classList.toggle('is-tighter', step >= 2);
-      lobby.classList.toggle('is-tightest', step >= 3);
-      let lo = LOBBY_TILE_MIN;
-      let hi = LOBBY_TILE_MAX;
-      set(hi);
-      if (fits()) return;
-      while (hi - lo > 1) {
-        const mid = (lo + hi) >> 1;
-        set(mid);
-        if (fits()) lo = mid;
-        else hi = mid;
-      }
-      set(lo);
-      if (fits()) return;
-    }
   }
 
   /**
@@ -191,38 +161,13 @@ export class RoomScreen {
   private renderTop(v: View, room: Room): string {
     if (room.phase === 'lobby') return this.renderLobby(v, room);
     return `
-      <header class="bar">
-        <span class="bar-mark">unmasked<span class="wordmark-dot">.</span></span>
-        <span class="bar-code" title="Lobby code">${esc(room.code)}</span>
-        <div class="bar-players">${this.players(v, room)}</div>
-        <button class="btn btn-sm btn-ghost bar-leave" data-act="leave">${icons.leave}Leave</button>
-        ${v.role === 'guest' && room.hint?.owner === v.meId && room.hint.status === 'available'
-          ? '<button class="btn btn-sm hint-color" data-act="hint"><span aria-hidden="true">✦</span> Hint</button>' : ''}
-      </header>
+      ${kit.gameBar('unmasked',
+        `<span class="bar-code" title="Lobby code">${esc(room.code)}</span>
+        <div class="bar-players">${this.players(v, room)}</div>`,
+        kit.barLeave(act) + (v.role === 'guest' && room.hint?.owner === v.meId && room.hint.status === 'available'
+          ? '<button class="btn btn-sm hint-color" data-act="hint"><span aria-hidden="true">✦</span> Hint</button>' : ''))}
       ${this.linkWarning(v)}
       <section class="stage">${this.stage(v, room)}</section>`;
-  }
-
-  private categoryPicker(room: Room): string {
-    return Object.entries(categoryGroups).map(([label, group]) => {
-      if (!group.length) return '';
-      const buttons = group.map((c) => {
-        const on = room.categoryIds.includes(c.id);
-        const poster = categoryPoster(c);
-        return `<button class="toggle" data-act="category" data-id="${esc(c.id)}" role="checkbox" aria-checked="${on}" aria-label="${esc(c.name)}, ${c.characters.length} characters">
-          ${poster ? `<img class="toggle-poster" src="${esc(poster)}" alt="" referrerpolicy="no-referrer" />` : ''}
-          <span class="toggle-copy">
-            <span class="toggle-name">${esc(c.name)}</span>
-            <span class="toggle-count">${icons.player}${c.characters.length} <span>characters</span></span>
-          </span>
-          <span class="check">${on ? icons.check : ''}</span>
-        </button>`;
-      }).join('');
-      return `<fieldset class="category-group">
-        <legend class="label">${esc(label)}</legend>
-        <div class="toggles">${buttons}</div>
-      </fieldset>`;
-    }).join('');
   }
 
   private renderLobby(v: View, room: Room): string {
@@ -230,66 +175,26 @@ export class RoomScreen {
     const chosen = getCategories(room.categoryIds);
     const total = chosen.reduce((n, c) => n + c.characters.length, 0);
     const size = boardSize(room, total);
+    const limit = kit.slider({ id: 'limit', label: 'Character limit', value: size, min: Math.min(MIN_BOARD, total), max: total, editable: isHost });
     const setup = isHost
-      ? `<div class="category-picker" role="group" aria-label="Categories">${this.categoryPicker(room)}</div>
-         <div class="lobby-block lobby-controls">
-           <div class="limit-head">
-             <label for="limit">Character limit</label>
-             <span class="limit-value"><strong>${size}</strong> of ${total}</span>
-           </div>
-           <input id="limit" class="range" type="range" min="${Math.min(MIN_BOARD, total)}" max="${total}" value="${size}" data-total="${total}" style="--pct: ${rangePct(size, Math.min(MIN_BOARD, total), total)}%" />
-           <p class="hint limit-split">${LIMIT_NOTE}</p>
-           <button class="btn btn-primary btn-wide" data-act="start-picking" ${canStartPicking(room) ? '' : 'disabled'}>Start game ${icons.arrow}</button>
-         </div>`
-      : `<div class="lobby-summary">
-           <p class="label">Categories</p>
-           <ul class="toggles">${chosen.map(c => `<li>${icons.check}${esc(c.name)}</li>`).join('')}</ul>
-           <div class="lobby-block">
-             <div class="limit-head">Character limit <span class="limit-value"><strong>${size}</strong> of ${total}</span></div>
-             <p class="hint">${LIMIT_NOTE}</p>
-           </div>
-         </div>
-         <p class="lobby-action hint" role="status">Waiting for ${esc(room.host.name)} to start.</p>`;
-
-    const connected = Number(this.isOnline(v, room.host)) + Number(!!room.guest && this.isOnline(v, room.guest));
-
-    return `
-      <div class="lobby">
-        <header class="lobby-header">
-          <span class="bar-mark">unmasked<span class="wordmark-dot">.</span></span>
-          <button class="btn btn-sm lobby-leave" data-act="leave">${icons.leave}Leave lobby</button>
-        </header>
-        <section class="panel lobby-info" aria-label="Lobby">
-          <div class="lobby-invite">
-            <p class="label">Lobby code</p>
-            <p class="lobby-code" aria-label="Lobby code ${esc(room.code.split('').join(' '))}">${esc(room.code)}</p>
-            <button class="btn btn-wide" data-act="copy">${icons.copy}<span aria-live="polite">Copy invite link</span></button>
-            ${this.linkWarning(v)}
-          </div>
-          <div class="lobby-seats">
-            <div class="lobby-heading"><h2>Players</h2><span>${connected} / 2</span></div>
-            <ul class="lobby-players" aria-live="polite">
-              ${this.lobbyPlayer(v, room.host, 'Host')}
-              ${room.guest ? this.lobbyPlayer(v, room.guest, 'Guest') : `<li class="lobby-empty">
-                <span class="seat-avatar">${icons.player}</span>Waiting for a player…</li>`}
-            </ul>
-          </div>
-        </section>
-        <section class="panel lobby-setup" aria-label="Game setup">
-          <div class="lobby-heading"><h2>Game setup</h2><span>${chosen.length} selected</span></div>
-          ${setup}
-        </section>
-      </div>`;
-  }
-
-  private lobbyPlayer(v: View, p: Player, role: string): string {
-    const online = this.isOnline(v, p);
-    const status = online ? 'Connected' : v.link === 'connecting' ? 'Connecting…' : 'Reconnecting…';
-    return `<li>
-      <span class="seat-avatar" aria-hidden="true">${esc(initials(p.name))}</span>
-      <div class="seat-info"><strong>${esc(p.name)}</strong><small>${role}${p.id === v.meId ? ' (you)' : ''}</small></div>
-      <span class="seat-status">${dot(online)}${status}</span>
-    </li>`;
+      ? kit.categoryPicker(room.categoryIds, act) +
+        kit.startControls(limit, LIMIT_NOTE, kit.startButton(act('start-picking'), canStartPicking(room)))
+      : `<div class="lobby-summary">${kit.categorySummary(chosen)}
+           <div class="lobby-block">${limit}<p class="hint">${LIMIT_NOTE}</p></div>
+         </div>${kit.waitingFor(room.host.name)}`;
+    const seat = (p: Player, role: string): kit.Seat => {
+      const online = this.isOnline(v, p);
+      return {
+        name: p.name, online,
+        role: role + (p.id === v.meId ? ' (you)' : ''),
+        status: online ? 'Connected' : v.link === 'connecting' ? 'Connecting…' : 'Reconnecting…',
+      };
+    };
+    const list = [seat(room.host, 'Host'), ...(room.guest ? [seat(room.guest, 'Guest')] : [])];
+    return kit.lobbyLayout({
+      game: 'unmasked', act, selected: chosen.length, setup,
+      info: kit.invite(room.code, act, this.linkWarning(v)) + kit.seats(list, 2, 'Waiting for a player…'),
+    });
   }
 
   private players(v: View, room: Room): string {
@@ -428,12 +333,8 @@ export class RoomScreen {
   private onLimitInput(e: Event, commit: boolean): void {
     const el = e.target as HTMLInputElement;
     if (el.id !== 'limit' || this.session.role !== 'host') return;
-    const total = Number(el.dataset.total);
     const value = Number(el.value);
-    const room = this.session.view.room;
-    if (!room) return;
-    el.style.setProperty('--pct', `${rangePct(value, Number(el.min), total)}%`);
-    el.parentElement!.querySelector('.limit-value strong')!.textContent = String(value);
+    kit.showSlider(el, value);
     if (commit) this.session.setLimit(value);
   }
 
@@ -474,7 +375,7 @@ export class RoomScreen {
         if (confirm('Leave this lobby?')) s.leave();
         break;
       case 'copy':
-        copyInvite(btn, s.view.code);
+        kit.copyInvite(btn, `${location.origin}${location.pathname}?join=${s.view.code}`);
         break;
       case 'lock':
         if (window.AudioContext) {
@@ -552,19 +453,15 @@ const FIT_MAX_COLS = 30;
 const COMPACT_CARD = 56;
 const FIT_BOTTOM_PAD = 0; // the grid's own padding-bottom is part of its measured height
 
-const rangePct = (value: number, min: number, max: number) => (max > min ? ((value - min) / (max - min)) * 100 : 100);
-
 /** Characters that will be on the board: the limit, capped at what the categories hold. */
 function boardSize(room: Room, total: number): number {
   return Math.min(room.limit ?? total, total);
 }
 
-/** Shown under the character limit. */
-const LIMIT_NOTE = 'Picked at random, evenly from each category.';
+const LIMIT_NOTE = kit.BOARD_NOTE;
 
-/** Lobby category tiles shrink toward this height to fit the screen; 44px keeps them easy to tap. */
-const LOBBY_TILE_MAX = 102;
-const LOBBY_TILE_MIN = 44;
+/** Wires a kit control to onClick(): data-act, plus data-id for a value. */
+const act: kit.Act = (action, value) => `data-act="${action}"${value ? ` data-id="${esc(value)}"` : ''}`;
 
 const prefetched = new Set<string>();
 const PREFETCH_CAP = 120;
@@ -588,14 +485,3 @@ function prefetch(cats: Category[]): void {
   else setTimeout(run, 200);
 }
 
-async function copyInvite(btn: HTMLElement, code: string): Promise<void> {
-  const url = `${location.origin}${location.pathname}?join=${code}`;
-  const label = btn.querySelector('span') ?? btn;
-  try {
-    await navigator.clipboard.writeText(url);
-    label.textContent = 'Copied';
-  } catch {
-    label.textContent = url;
-  }
-  setTimeout(() => (label.textContent = 'Copy invite link'), 1800);
-}

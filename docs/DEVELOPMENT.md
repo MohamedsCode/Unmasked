@@ -50,4 +50,4 @@ Bleach, Demon Slayer, One Piece, Frieren, Hunter x Hunter, and Marvel portraits 
 - `src/game/room.ts`: pure game rules (phases, joining, locking in, reveal). Unit tested.
 - `src/game/session.ts`: one player's seat. The host's browser holds the room and sends it to the guest. Each player's secret pick stays in their own browser until the reveal. Everything is saved to `sessionStorage`, so a refresh reconnects automatically.
 - `src/net/links.ts`: PeerJS wrappers. The host registers the lobby code as its peer id.
-- `src/ui/`: home and room screens.
+- `src/ui/`: home and room screens. Shared UI parts are in `src/ui/kit.ts`. Read `docs/UI.md` before any UI change.

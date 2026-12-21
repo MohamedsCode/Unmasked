@@ -1,35 +1,18 @@
-.trace { --accent: #82ddbe; --accent-hi: #a2ebd3; --accent-lo: #70d2af; --on-accent: #091f18; }
-.trace .btn-primary:hover:not(:disabled) { background: var(--accent-hi); }
-.trace .link { text-decoration-color: var(--accent); }
-.trace .field:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #82ddbe22; }
-.tr { width: min(1280px, 100% - 48px); margin: auto; padding-bottom: 48px; }
-.tr header, .tr-kicker, .tr-person, .tr-filter, .tr-directions, .tr-confirm, .tr-clue, .tr-scores {
+/* Trace-only parts. Shared parts and the accent tokens live in src/styles.css (see docs/UI.md). */
+.tr-kicker, .tr-person, .tr-filter, .tr-directions, .tr-confirm, .tr-clue, .tr-scores {
   display: flex; align-items: center; gap: 10px;
 }
-.tr header { padding: 18px 0; gap: 6px; }
-.tr header strong { font-size: 34px; font-weight: 800; letter-spacing: -.05em; }
-.tr header strong span, .tr-person b, .tr-scores b { color: var(--accent); }
-.tr header b { margin: 0 auto 0 12px; color: var(--fg-2); font-size: 14px; }
-.tr header .btn { padding: 0 10px; }
+.tr-person b, .tr-scores b { color: var(--accent); }
 .tr-error:not(:empty) { padding: 10px; color: #ff9989; background: var(--panel); }
-.tr-lobby, .tr-play { display: grid; gap: 24px; align-items: start; }
-.tr-lobby { grid-template-columns: 320px 1fr; max-width: 1100px; margin: 3vh auto; }
-.tr-lobby .panel { display: grid; gap: 16px; min-width: 0; }
+.tr { padding-bottom: 48px; }
+.tr-play { display: grid; gap: 24px; align-items: start; margin-top: 20px; }
 .tr-kicker { justify-content: space-between; font-weight: 600; font-size: 12px; color: var(--fg-2); text-transform: uppercase; letter-spacing: .07em; }
 .tr-kicker .link { text-transform: none; white-space: nowrap; }
-.tr-code { font-size: 46px; text-align: center; font-weight: 750; letter-spacing: .18em; line-height: 1; }
-.tr-role { font-size: 14px; text-align: left; display: grid; gap: 8px; color: var(--fg-2); }
 .tr .field { color: var(--fg); font: inherit; font-size: 16px; min-height: 44px; min-width: 0; }
-.tr-series { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%,180px),1fr)); gap: 8px; }
-.tr-series .toggle { text-align: left; font-size: 14px; }
-.tr-series .toggle-poster { width: 46px; }
 .tr small, .tr-help, .tr-status { color: #aaaab3; font-weight: 400; font-size: 13px; }
 .tr .tr-help { margin: 0; }
-.tr [aria-pressed=true]:is(.toggle,.btn) { background: #82ddbe13; border-color: var(--accent); color: var(--accent); }
-.tr-size .range { margin: 0; }
-.trace .range:is(:hover,:active)::-webkit-slider-thumb { box-shadow: 0 1px 3px rgba(0,0,0,.6), 0 0 0 6px #82ddbe33; }
-.tr [data-do=category]:disabled { cursor: default; }
-.tr .card.is-picked .portrait { box-shadow: 0 0 0 3px #82ddbe50; }
+.tr .btn[aria-pressed=true] { background: color-mix(in srgb, var(--accent) 8%, transparent); border-color: var(--accent); color: var(--accent); }
+.tr .card.is-picked .portrait { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 31%, transparent); }
 .tr .card.is-picked .portrait::before {
   content: '✓'; position: absolute; z-index: 1; top: 5px; right: 5px;
   width: 23px; line-height: 23px; background: var(--accent); color: var(--on-accent);
@@ -51,7 +34,7 @@
 .tr .link { min-height: 44px; }
 .tr .tr-error:not(:empty) { position: sticky; top: 0; z-index: 5; }
 .tr-play { grid-template-columns: minmax(0,1fr) 328px; }
-.tr-play aside { grid-column: 2; grid-row: 1; position: sticky; top: 16px; padding: 20px; max-height: calc(100dvh - 32px); overflow: auto; }
+.tr-play aside { grid-column: 2; grid-row: 1; position: sticky; top: calc(var(--bar-h, 64px) + 16px); padding: 20px; max-height: calc(100dvh - var(--bar-h, 64px) - 32px); overflow: auto; }
 .tr-play section { grid-column: 1; grid-row: 1; min-width: 0; }
 .tr-filter select { flex: 0 1 45%; }
 .tr #count { margin: 8px 0 18px; }
@@ -81,22 +64,15 @@
 .tr-result.tr-result p { margin: 0; }
 .tr-result .link { margin: 12px 0; }
 .tr-scores { flex-wrap: wrap; font-size: 14px; }
-.tr-result .tr-role { margin: 16px 0; }
+.tr-result { margin-top: 24px; }
+.tr-next { margin: 16px 0; text-align: left; }
+.tr-result .btn + .btn { margin-top: 10px; }
 @keyframes tr-in { from { opacity: 0; transform: translateY(4px); } }
 @media (max-width: 840px) {
-  .tr { width: calc(100% - 32px); padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+  .tr { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
   .tr:has(.tr-play) { padding-bottom: calc(222px + env(safe-area-inset-bottom)); }
-  .tr header { padding: 6px 0; }
-  .tr header strong { font-size: 26px; }
-  .tr header b { font-size: 12px; margin-left: 4px; }
-  .tr header .btn { font-size: 13px; padding: 0 6px; }
-  .tr-lobby, .tr-play { display: block; }
-  .tr-lobby .panel { padding: 16px; margin-bottom: 12px; }
-  .tr-series { grid-template-columns: 1fr 1fr; }
-  .tr-series .toggle { padding: 0 3px 0 0; font-size: 12px; gap: 5px; }
-  .tr-series small { font-size: 11px; }
-  .tr-series .toggle-poster { width: 36px; }
-  .tr-play aside { z-index: 3; top: 0; margin-bottom: 12px; padding: 8px 12px; background: #151518; overflow: visible; }
+  .tr-play { display: block; margin-top: 12px; }
+  .tr-play aside { z-index: 3; top: var(--bar-h, 0px); margin-bottom: 12px; padding: 8px 12px; background: #151518; overflow: visible; }
   .tr-play .tr-people { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
   .tr-play .tr-person { min-height: 26px; min-width: 0; font-size: 12px; gap: 4px; }
   .tr-play .tr-status { font-size: 11px; }
