@@ -13,7 +13,7 @@ import { categoryGroups, categoryPoster, type Category } from '../categories';
 import { icons } from './icons';
 import { esc, initials } from './util';
 
-export type Game = 'unmasked' | 'trace' | 'lineup' | 'bluff';
+export type Game = 'unmasked' | 'trace' | 'lineup' | 'bluff' | 'matchup';
 
 /**
  * Builds the attributes that wire a control to its game's click handler,
@@ -24,9 +24,9 @@ export type Act = (action: string, value?: string) => string;
 export const wordmark = (game: Game) =>
   `<span class="bar-mark">${game}<span class="wordmark-dot">.</span></span>`;
 
-/** Leave button for the lobby header: red, labelled "Leave lobby". */
-export const lobbyLeave = (act: Act) =>
-  `<button class="btn btn-sm lobby-leave" ${act('leave')}>${icons.leave}Leave lobby</button>`;
+/** Leave button for the lobby header: red, labelled "Leave lobby" (or e.g. "Exit" in a one-player game). */
+export const lobbyLeave = (act: Act, label = 'Leave lobby') =>
+  `<button class="btn btn-sm lobby-leave" ${act('leave')}>${icons.leave}${label}</button>`;
 
 /**
  * The same red button as "Leave lobby", for anything else that ends or leaves
@@ -203,10 +203,22 @@ export const settingsGrid = (fields: string[]) => `<div class="lobby-settings">$
 
 export interface Option { value: string; label: string; selected: boolean }
 
+/**
+ * A row of mutually exclusive choices (e.g. tournament sizes). `act(name, value)`
+ * wires each one; a disabled option stays visible so it's clear it exists.
+ */
+export const segmented = (name: string, label: string, options: (Option & { disabled?: boolean })[], act: Act) =>
+  `<div class="segmented" role="radiogroup" aria-label="${esc(label)}">${options.map((o) =>
+    `<button class="segment" role="radio" aria-checked="${o.selected}" ${act(name, o.value)} ${o.disabled ? 'disabled' : ''}>${esc(o.label)}</button>`).join('')}</div>`;
+
 /** A labelled dropdown, e.g. Trace's clue giver. `inline` puts the label beside it. */
 export const selectField = (id: string, label: string, options: Option[], enabled: boolean, inline = false) =>
   `<label class="select-field${inline ? ' is-inline' : ''}">${label}<select class="field" id="${id}" ${enabled ? '' : 'disabled'}>${options.map((o) =>
     `<option value="${esc(o.value)}" ${o.selected ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select></label>`;
+
+/** A labelled text box, styled like selectField(). `attrs` adds maxlength, placeholder and so on. */
+export const textField = (id: string, label: string, value: string, attrs = '') =>
+  `<label class="select-field">${label}<input class="field" id="${id}" type="text" value="${esc(value)}" spellcheck="false" ${attrs} /></label>`;
 
 /** The primary start button. `attrs` wires it up, e.g. act('start'). */
 export const startButton = (attrs: string, enabled: boolean, label = 'Start game') =>
@@ -224,12 +236,16 @@ export interface LobbyOptions {
   /** Right panel body, under the "Game setup" heading. */
   setup: string;
   selected: number;
+  /** The header's leave button label (default "Leave lobby"). */
+  leave?: string;
+  /** The info panel's label for screen readers (default "Lobby"). */
+  infoLabel?: string;
 }
 
 /** The whole lobby: header, info panel, setup panel. Call fitLobby() after rendering. */
 export const lobbyLayout = (o: LobbyOptions) => `<div class="lobby">
-    <header class="lobby-header">${wordmark(o.game)}${lobbyLeave(o.act)}</header>
-    <section class="panel lobby-info" aria-label="Lobby">${o.info}</section>
+    <header class="lobby-header">${wordmark(o.game)}${lobbyLeave(o.act, o.leave)}</header>
+    <section class="panel lobby-info" aria-label="${o.infoLabel ?? 'Lobby'}">${o.info}</section>
     <section class="panel lobby-setup" aria-label="Game setup">
       ${heading('Game setup', `${o.selected} selected`)}
       ${o.setup}

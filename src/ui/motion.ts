@@ -61,6 +61,8 @@ export interface MoveOptions {
 /** Fade an element in, travelling slightly `toward` (e.g. 'up' rises into place). */
 export function enter(el: Element, o: MoveOptions = {}): Animation {
   const { toward = 'up', distance = TRAVEL, duration = DURATION.enter, delay = 0, scale = 1 } = o;
+  // An element that left with exit() keeps its hidden end state; clear it so it can come back.
+  for (const a of el.getAnimations()) if (a.playState === 'finished') a.cancel();
   return el.animate([{ opacity: 0, transform: shape(toward, distance, scale) }, { opacity: 1, transform: 'none' }],
     { duration, delay, easing: EASE.out, fill: 'backwards' });
 }

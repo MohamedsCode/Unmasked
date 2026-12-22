@@ -17,7 +17,7 @@ const KIT_CLASSES = [
   'lobby', 'lobby-header', 'lobby-info', 'lobby-setup', 'lobby-heading', 'lobby-invite', 'lobby-code',
   'lobby-seats', 'lobby-players', 'lobby-empty', 'lobby-controls', 'lobby-leave', 'bar', 'bar-mark',
   'bar-leave', 'category-picker', 'category-group', 'toggle', 'toggle-poster', 'check', 'range',
-  'limit-head', 'limit-value', 'select-field', 'seat-avatar', 'seat-info', 'seat-status',
+  'limit-head', 'limit-value', 'select-field', 'segmented', 'segment', 'seat-avatar', 'seat-info', 'seat-status',
 ];
 
 /** Shared parts a game stylesheet may not restyle. */

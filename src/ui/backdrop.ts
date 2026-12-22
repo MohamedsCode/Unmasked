@@ -6,7 +6,7 @@ import { categories, getCategories, type Character } from '../categories';
  * grain and a vignette on top (see .backdrop in styles.css). It crossfades
  * when the categories change.
  *
- * The strip is painted once into a small canvas and stretched to fill the
+ * The strip is painted once into a canvas and scaled to fill the
  * screen, so the motion is a plain bitmap moving: cheap, unlike a live CSS blur.
  * It holds the same COLS x ROWS block of tiles twice side by side; panning by
  * exactly half its width therefore loops without a visible seam.
@@ -19,9 +19,11 @@ import { categories, getCategories, type Character } from '../categories';
 
 const COLS = 8;
 const ROWS = 3;
-const TILE_H = 72;
+// Match the 240px portrait sources and keep the doubled strip under 4096px.
+const TILE_H = 300;
 const TILE_W = Math.round(TILE_H * 0.8);
-const BLUR_PX = 2.5;
+// Preserve the original 2.5px blur per 72px of portrait height.
+const BLUR_PX = TILE_H * (2.5 / 72);
 const PAN_MS = 150_000;
 const FADE_MS = 1400;
 
@@ -71,15 +73,22 @@ export function setBackdrop(categoryIds: readonly string[] = categories.map((c) 
   // Tiles go into a buffer one column wider on each side, wrapping around, so
   // the blur at the strip's edges matches the blur in its middle (no seam).
   const buffer = document.createElement('canvas');
-  buffer.width = W + 2 * TILE_W;
+  buffer.width = W / 2 + 2 * TILE_W;
   buffer.height = H;
   const bctx = buffer.getContext('2d')!;
-  const blurSupported = 'filter' in ctx;
-
   const paint = () => {
-    ctx.clearRect(0, 0, W, H);
-    if (blurSupported) ctx.filter = `blur(${BLUR_PX}px)`;
-    ctx.drawImage(buffer, TILE_W, 0, W, H, 0, 0, W, H);
+    if ('filter' in ctx) ctx.filter = `blur(${BLUR_PX}px)`;
+    else canvas.classList.add('needs-blur');
+    // Blur with the wrapped neighbours in view, then copy the finished half.
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, W / 2, H);
+    ctx.clip();
+    ctx.drawImage(buffer, -TILE_W, 0);
+    ctx.restore();
+    if ('filter' in ctx) ctx.filter = 'none';
+    ctx.drawImage(canvas, 0, 0, W / 2, H, W / 2, 0, W / 2, H);
+    buffer.width = 0;
   };
 
   const gen = ++generation;
@@ -110,7 +119,7 @@ export function setBackdrop(categoryIds: readonly string[] = categories.map((c) 
         const sx = (img.naturalWidth - sw) / 2;
         const sy = (img.naturalHeight - sh) * 0.15;
         // Buffer column b shows tile column (b - 1) mod COLS.
-        for (let b = 0; b < COLS * 2 + 2; b++) {
+        for (let b = 0; b < COLS + 2; b++) {
           if ((((b - 1) % COLS) + COLS) % COLS !== col) continue;
           bctx.drawImage(img, sx, sy, sw, sh, b * TILE_W, row * TILE_H, TILE_W, TILE_H);
         }

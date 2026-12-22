@@ -1,0 +1,663 @@
+/* Matchup-only parts. Shared parts and the accent tokens live in src/styles.css (see docs/UI.md). */
+
+/* ---------- setup (inside the kit lobby) ---------- */
+
+.mu-field {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+
+.mu-stats {
+  margin: 2px 0 0;
+  color: var(--fg-2);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mu-continue {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  padding-top: 16px;
+  border-top: 1px solid var(--line-strong);
+}
+
+.mu-continue p {
+  margin: 0;
+}
+
+/* ---------- progress ---------- */
+
+.mu-progress {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding-top: 14px;
+}
+
+.mu-rounds {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.mu-rounds li {
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  transition: color 220ms var(--ease), border-color 220ms var(--ease), background 220ms var(--ease);
+}
+
+.mu-rounds .is-done {
+  border-color: transparent;
+  color: var(--accent);
+}
+
+.mu-rounds .is-now {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--fg);
+}
+
+.mu-rounds .mu-crown-svg {
+  width: 16px;
+  height: 12px;
+}
+
+.mu-bar {
+  display: flex;
+  gap: 3px;
+  width: min(100%, 520px);
+}
+
+.mu-bar span {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--sunken);
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition: background 220ms var(--ease);
+}
+
+.mu-bar span.is-on {
+  background: var(--accent);
+  box-shadow: none;
+}
+
+/* ---------- the stage ---------- */
+
+.mu-stage {
+  --card: 300px;
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  padding: 18px 0 28px;
+}
+
+.mu-prompt {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.mu-prompt p,
+.mu-lead {
+  margin: 0;
+  color: var(--fg-2);
+  font-size: 15px;
+}
+
+.mu-prompt h1 {
+  margin: 0;
+  color: var(--accent);
+  font-size: clamp(28px, 4.2vw, 46px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+
+.mu-crown {
+  color: var(--accent);
+}
+
+.mu-crown-svg {
+  display: block;
+  width: 44px;
+  height: 33px;
+}
+
+.mu-pair {
+  display: grid;
+  grid-template-columns: var(--card) auto var(--card);
+  align-items: center;
+  gap: clamp(12px, 3vw, 40px);
+}
+
+.mu-card {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  width: var(--card);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 150ms var(--ease), opacity 150ms var(--ease);
+}
+
+.mu-art .portrait {
+  border-radius: var(--radius-lg);
+  outline: 2px solid transparent;
+  outline-offset: 3px;
+  box-shadow: var(--shadow-lg);
+  transition: outline-color 150ms var(--ease), box-shadow 150ms var(--ease);
+}
+
+.mu-art .portrait img {
+  transition: transform 300ms var(--ease);
+}
+
+.mu-name {
+  margin-top: 6px;
+  overflow: hidden;
+  font-size: clamp(15px, 1.6vw, 19px);
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mu-series {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.mu-beat {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.mu-beat .portrait {
+  width: 26px;
+  border-radius: 50%;
+}
+
+.mu-beat .initials {
+  font-size: 9px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mu-card:hover:not(:disabled) {
+    transform: translateY(-6px) scale(1.025);
+  }
+
+  .mu-card:hover:not(:disabled) .portrait {
+    outline-color: var(--accent);
+  }
+
+  .mu-card:hover:not(:disabled) .portrait img {
+    transform: scale(1.04);
+  }
+
+  .mu-pair:has(.mu-card:hover:not(:disabled)) .mu-card:not(:hover) {
+    opacity: 0.6;
+  }
+}
+
+.mu-card:focus-visible {
+  outline: none;
+}
+
+.mu-card:focus-visible .portrait {
+  outline-color: var(--fg);
+}
+
+.mu-card:disabled {
+  cursor: default;
+}
+
+.mu-card.is-won .portrait {
+  outline-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent), 0 0 60px -8px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+
+.mu-vs {
+  color: var(--accent);
+  font-size: clamp(20px, 2.6vw, 30px);
+  font-style: italic;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  transform: rotate(-8deg);
+}
+
+.mu-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 24px;
+}
+
+.mu-keys {
+  margin: 0;
+}
+
+/* Later rounds get a warmer stage; the final gets the crown and lit cards. */
+.mu-stage.is-late .mu-art .portrait {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent), var(--shadow-lg);
+}
+
+.mu-stage.is-final .mu-art .portrait {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 70%, transparent), 0 0 48px -10px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+/* ---------- the prompt reveal ---------- */
+
+.mu-reveal {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+/* The same type as the header's word, so the glide ends on an exact match. */
+.mu-roll {
+  position: relative;
+  width: 100vw;
+  height: 1.1em;
+  color: var(--accent);
+  font-size: clamp(46px, 8.4vw, 96px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+  clip-path: inset(-12% 0);
+}
+
+.mu-roll span {
+  position: absolute;
+  inset: 0;
+  white-space: nowrap;
+}
+
+.mu-reveal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.mu-reveal-actions .btn {
+  min-width: 160px;
+}
+
+/* ---------- round intros ---------- */
+
+.mu-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  cursor: pointer;
+}
+
+.mu-intro {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+}
+
+.mu-intro h2 {
+  margin: 0;
+  font-size: clamp(34px, 6vw, 64px);
+  letter-spacing: -0.04em;
+}
+
+.mu-intro.is-final h2 {
+  color: var(--accent);
+}
+
+.mu-intro p {
+  margin: 0;
+  color: var(--fg-2);
+}
+
+.mu-field-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  max-width: calc(8 * 50px);
+  margin: 12px 0 4px;
+}
+
+.mu-field-grid > span {
+  width: 44px;
+}
+
+.mu-field-grid .portrait {
+  border-radius: 6px;
+}
+
+/* ---------- champion ---------- */
+
+.mu-champion {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  text-align: center;
+}
+
+.mu-champ-main,
+.mu-champ-side {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+
+/* Wide screens: the winner on the left, what's next and the results on the right. */
+@media (min-width: 900px) {
+  .mu-champion {
+    grid-template-columns: auto minmax(0, 560px);
+    align-items: center;
+    justify-content: center;
+    gap: 56px;
+    min-height: calc(100dvh - 140px);
+  }
+
+  .mu-champ-side {
+    justify-items: stretch;
+  }
+
+  .mu-champ-side .mu-links {
+    justify-content: center;
+  }
+}
+
+.mu-champ-main > .mu-crown .mu-crown-svg {
+  width: 64px;
+  height: 48px;
+}
+
+.mu-kicker {
+  margin: 0;
+  color: var(--fg-2);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.mu-champ-card {
+  width: clamp(160px, 22vw, 240px);
+  margin: 6px 0;
+}
+
+.mu-champ-card .portrait {
+  border-radius: var(--radius-lg);
+}
+
+.mu-champ-card.is-glow .portrait {
+  box-shadow: 0 0 0 2px var(--accent), 0 0 80px -6px color-mix(in srgb, var(--accent) 65%, transparent);
+}
+
+.mu-champ-name {
+  margin: 0;
+  font-size: clamp(30px, 4.6vw, 48px);
+  letter-spacing: -0.04em;
+}
+
+.mu-champ-prompt {
+  margin: 0;
+  color: var(--accent);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.mu-champion .hint {
+  margin: 0;
+}
+
+.mu-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  width: min(100%, 620px);
+  margin-top: 10px;
+}
+
+.mu-actions .btn {
+  flex: 1 1 0;
+  width: auto;
+}
+
+.mu-links {
+  display: flex;
+  gap: 24px;
+}
+
+.mu-results {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px 48px;
+  margin-top: 18px;
+  text-align: left;
+}
+
+.mu-list {
+  display: grid;
+  gap: 6px;
+  min-width: 240px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mu-list li {
+  display: grid;
+  grid-template-columns: 32px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.mu-list .portrait {
+  border-radius: 6px;
+}
+
+.mu-list small {
+  color: var(--muted);
+}
+
+/* ---------- the bracket ---------- */
+
+.mu-bracket {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  gap: 8px;
+  padding: 16px 24px 24px;
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+.mu-bracket-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.mu-bracket-head h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.mu-bracket-head .btn {
+  margin-left: auto;
+}
+
+.mu-bracket-nav {
+  display: none;
+}
+
+.mu-columns {
+  display: grid;
+  grid-auto-columns: minmax(190px, 1fr);
+  grid-auto-flow: column;
+  gap: 18px;
+  overflow: auto;
+  scroll-snap-type: x mandatory;
+}
+
+.mu-column {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 10px;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.mu-column .label {
+  margin: 0 0 4px;
+}
+
+.mu-match {
+  display: grid;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.mu-match.is-now {
+  border-color: var(--accent);
+}
+
+.mu-slot {
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mu-slot span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mu-slot .portrait {
+  border-radius: 4px;
+}
+
+.mu-slot .initials {
+  font-size: 9px;
+}
+
+.mu-slot.is-win {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.mu-slot.is-out {
+  opacity: 0.45;
+}
+
+.mu-slot.is-empty {
+  color: var(--muted);
+}
+
+.mu-slot.is-trail {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  opacity: 1;
+}
+
+/* ---------- phones ---------- */
+
+@media (max-width: 640px) {
+  .mu-rounds {
+    display: none;
+  }
+
+  .mu-stage {
+    gap: 12px;
+    padding-top: 10px;
+  }
+
+  .mu-pair {
+    grid-template-columns: minmax(0, var(--card)) auto minmax(0, var(--card));
+    gap: 6px;
+  }
+
+  .mu-card {
+    width: 100%;
+  }
+
+  .mu-vs {
+    font-size: 16px;
+  }
+
+  .mu-actions .btn {
+    flex-basis: 100%;
+  }
+
+  .mu-field-grid {
+    max-width: calc(4 * 50px);
+  }
+
+  .mu-bracket {
+    padding: 12px 16px 16px;
+  }
+
+  .mu-bracket-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 700;
+  }
+
+  .mu-columns {
+    grid-auto-columns: 100%;
+  }
+}

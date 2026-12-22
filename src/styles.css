@@ -38,6 +38,13 @@
 
 /* ---------- game accents: a game sets only these tokens (docs/UI.md) ---------- */
 
+.matchup {
+  --accent: #ffb800;
+  --accent-hi: #ffd04d;
+  --accent-lo: #f0a000;
+  --on-accent: #1f1500;
+}
+
 .bluff {
   --accent: #ef4444;
   --accent-hi: #f87171;
@@ -134,12 +141,12 @@ input {
   pointer-events: none;
 }
 
-/* character-art strip: a small canvas stretched to fill the height, panning in a seamless loop */
+/* Character-art strip. Each half must cover the viewport even in landscape. */
 .backdrop-art {
   position: absolute;
   top: -8vh;
   left: 0;
-  height: 116vh;
+  height: max(116vh, 46.875vw);
   width: auto;
   max-width: none;
   opacity: 0;
@@ -147,6 +154,10 @@ input {
   /* the pan is driven from backdrop.ts so all layers share one clock */
   transition: opacity 1400ms ease;
   will-change: transform, opacity;
+}
+
+.backdrop-art.needs-blur {
+  filter: saturate(1.4) blur(max(1.343vh, 0.543vw));
 }
 
 .backdrop-art.is-in {
@@ -683,6 +694,49 @@ input {
 .lobby-settings .select-field .field {
   min-height: 40px;
   font-size: 15px;
+}
+
+/* kit.segmented: a row of choices with the picked one filled in the accent. */
+.segmented {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius);
+  background: var(--sunken);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+.segment {
+  min-height: 40px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg-2);
+  font: inherit;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    background 150ms var(--ease),
+    color 150ms var(--ease);
+}
+
+.segment:hover:not(:disabled):not([aria-checked='true']) {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--fg);
+}
+
+.segment[aria-checked='true'] {
+  background: linear-gradient(180deg, var(--accent-hi), var(--accent-lo));
+  box-shadow: var(--hl);
+  color: var(--on-accent);
+}
+
+.segment:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
 }
 
 /* label, dropdown and link on one row */

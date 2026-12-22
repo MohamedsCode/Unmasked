@@ -24,6 +24,11 @@ const games = [
     description: 'Everyone gets the same character except one player. Take turns giving clues, then vote out the impostor.',
     action: 'Play',
   },
+  {
+    id: 'matchup', players: '1 player',
+    description: 'Pick between two characters at a time until one is left. Best played with friends arguing over every pick.',
+    action: 'Play',
+  },
 ];
 
 const people = `<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
