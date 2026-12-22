@@ -2,7 +2,7 @@
  * Sold game rules. Pure functions over a Room; the host's browser runs them
  * and sends everyone the public part (see protocol.ts).
  *
- * A game: everyone starts with START_BALANCE Bingus Coins. PER_PLAYER
+ * A game: everyone starts with START_BALANCE coins. PER_PLAYER
  * characters per player come up one at a time. Everyone bids in secret at
  * the same time; the highest bid buys the character and only the winner pays.
  * A tie for the top bid gets one short sudden-death rebid between the tied

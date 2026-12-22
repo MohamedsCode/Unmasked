@@ -31,7 +31,7 @@ const games = [
   },
   {
     id: 'sold', players: '2–6 players',
-    description: 'Bid against your friends in secret and build the best team with 1,000 Bingus Coins.',
+    description: 'Bid against your friends in secret and build the best team with 1,000 coins.',
     action: 'Play',
   },
 ];

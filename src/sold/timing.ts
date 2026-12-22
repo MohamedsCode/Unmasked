@@ -54,7 +54,7 @@ export const UNSOLD = [
   'Nobody wanted this one.',
   'Back to the streets.',
   'Zero demand.',
-  'Couldn’t even get one Bingus Coin.',
+  'Couldn’t even get one coin.',
   'The market has spoken.',
   'Unsold and unemployed.',
 ] as const;

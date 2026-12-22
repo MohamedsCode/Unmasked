@@ -28,7 +28,7 @@ const act: kit.Act = (action, value) => `data-do="${action}"${value ? ` data-val
 const character = (key: string) => lookupCharacter(key);
 const phone = matchMedia('(max-width: 899px)');
 
-/** A Bingus Coin: a gold coin with a cat face. */
+/** A coin: a gold coin with a cat face. */
 const COIN = `<svg class="sd-coin" viewBox="0 0 32 32" aria-hidden="true">
   <circle class="sd-coin-rim" cx="16" cy="16" r="15"/><circle class="sd-coin-inner" cx="16" cy="16" r="11.6"/>
   <path class="sd-coin-cat" d="M9.6 21.6c-1.2-2-1.3-4.4-.3-6.4l.5-6.2 4 3.6a8.6 8.6 0 0 1 4.4 0l4-3.6.5 6.2c1 2 .9 4.4-.3 6.4-1.5 2.1-3.9 3-6.4 3s-4.9-.9-6.4-3z"/>
@@ -312,7 +312,7 @@ export function sold(root: HTMLElement): void {
         <p class="sd-kicker">Bid based on</p><div class="sd-roll" aria-hidden="true"></div>
         <div class="sd-budget" hidden><p class="sd-kicker">Your budget</p>
           <p class="sd-budget-n">${COIN}<b id="sd-start">0</b></p>
-          <p class="sd-budget-name">Bingus Coins</p><p class="hint">${r.total} characters up for auction</p></div></section>`;
+          <p class="sd-budget-name">Coins</p><p class="hint">${r.total} characters up for auction</p></div></section>`;
       case 'bid':
       case 'tie':
       case 'reveal': return auctionView();
@@ -374,7 +374,7 @@ export function sold(root: HTMLElement): void {
       const coin = budget.querySelector('.sd-coin');
       if (coin && !motion.calm()) coin.animate([{ transform: 'rotateY(180deg) scale(0.6)' }, { transform: 'none' }], { duration: INTRO.count, easing: motion.EASE.spring });
       motion.count(el('#sd-start')!, 0, R.START_BALANCE, { duration: INTRO.count, format: fmt });
-      say(`Your budget: ${fmt(R.START_BALANCE)} Bingus Coins.`);
+      say(`Your budget: ${fmt(R.START_BALANCE)} coins.`);
     });
   }
 
@@ -711,7 +711,7 @@ export function sold(root: HTMLElement): void {
 
   function rulesDialog() {
     dialog(`<h2>How to play</h2>
-      <p>Everyone starts with ${fmt(R.START_BALANCE)} Bingus Coins. ${R.PER_PLAYER} characters per player come up for auction, one at a time.</p>
+      <p>Everyone starts with ${fmt(R.START_BALANCE)} coins. ${R.PER_PLAYER} characters per player come up for auction, one at a time.</p>
       <p>Bid in secret, all at once, based on the prompt. You have ${spellDuration(s().settings.bidMs)}. The highest bid buys the character and only the winner pays.</p>
       <p>A tie for the top bid gets ${spellDuration(R.TIE_MS)} of sudden death between the tied players. Another tie is a coin flip.</p>
       <p>Balances and teams are public; bids aren’t until they’re revealed. At the end, compare teams and argue about who won.</p>`);
