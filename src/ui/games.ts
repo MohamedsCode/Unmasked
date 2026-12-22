@@ -82,10 +82,18 @@ export function renderGames(root: HTMLElement): void {
   setBackdrop();
   root.innerHTML = `
     <main class="games">
-      <h1>Choose a game</h1>
+      <h1>Choose a game<span class="games-dot" aria-hidden="true">.</span></h1>
       <div class="game-list">
         ${games.map((game) => card(game)).join('')}
         ${comingSoon(games.length)}
       </div>
     </main>`;
+  // The dot takes the colour of the last game pointed at (or focused). It isn't saved anywhere.
+  const dot = root.querySelector<HTMLElement>('.games-dot')!;
+  const tint = (e: Event) => {
+    const card = (e.target as Element).closest?.('.game-card:not(.is-soon)');
+    if (card) dot.style.color = getComputedStyle(card).getPropertyValue('--ink');
+  };
+  root.querySelector('.game-list')!.addEventListener('pointerover', tint);
+  root.querySelector('.game-list')!.addEventListener('focusin', tint);
 }

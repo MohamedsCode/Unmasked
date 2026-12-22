@@ -1,11 +1,177 @@
 {
+  "rewrites": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "game",
+          "value": "unmasked"
+        },
+        {
+          "type": "query",
+          "key": "join"
+        }
+      ],
+      "destination": "/embed/unmasked-invite.html"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "game",
+          "value": "trace"
+        },
+        {
+          "type": "query",
+          "key": "join"
+        }
+      ],
+      "destination": "/embed/trace-invite.html"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "game",
+          "value": "lineup"
+        },
+        {
+          "type": "query",
+          "key": "join"
+        }
+      ],
+      "destination": "/embed/lineup-invite.html"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "game",
+          "value": "bluff"
+        },
+        {
+          "type": "query",
+          "key": "join"
+        }
+      ],
+      "destination": "/embed/bluff-invite.html"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "game",
+          "value": "sold"
+        },
+        {
+          "type": "query",
+          "key": "join"
+        }
+      ],
+      "destination": "/embed/sold-invite.html"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "game",
+          "value": "unmasked"
+        }
+      ],
+      "destination": "/embed/unmasked.html"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "game",
+          "value": "trace"
+        }
+      ],
+      "destination": "/embed/trace.html"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "game",
+          "value": "lineup"
+        }
+      ],
+      "destination": "/embed/lineup.html"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "game",
+          "value": "bluff"
+        }
+      ],
+      "destination": "/embed/bluff.html"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "game",
+          "value": "matchup"
+        }
+      ],
+      "destination": "/embed/matchup.html"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "game",
+          "value": "sold"
+        }
+      ],
+      "destination": "/embed/sold.html"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "join"
+        }
+      ],
+      "destination": "/embed/unmasked-invite.html"
+    },
+    {
+      "source": "/",
+      "destination": "/embed/hub.html"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "Content-Security-Policy", "value": "script-src 'self'; script-src-attr 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'" },
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "no-referrer" }
+        {
+          "key": "Content-Security-Policy",
+          "value": "script-src 'self'; script-src-attr 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
       ]
     }
   ]
