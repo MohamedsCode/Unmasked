@@ -17,7 +17,7 @@ export const INTRO = {
 } as const;
 
 /**
- * The private reveal. Both versions (the roulette and the Bluffer's card) use
+ * The private reveal. Both versions (the roulette and the impostor's card) use
  * the same steps and the same "Got it" moment, so a glance at someone's screen,
  * or how long they take, gives nothing away.
  */
@@ -51,6 +51,6 @@ export const TALLY = {
 /** The intro line and the roles' wording, in one place. */
 export const WORDS = {
   intro: 'One of you is bluffing.',
-  role: 'the Bluffer',
-  Role: 'The Bluffer',
+  role: 'the impostor',
+  Role: 'The impostor',
 } as const;

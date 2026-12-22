@@ -26,7 +26,7 @@ const character = (key: string) => lookupCharacter(key);
 const portrait = (key: string) => portraitInner(character(key)!);
 const phone = matchMedia('(max-width: 640px)');
 
-/** The Bluffer's mark: a figure with a question mark for a face. */
+/** The impostor's mark: a figure with a question mark for a face. */
 const MARK = `<svg class="bf-mark-svg" viewBox="0 0 64 64" aria-hidden="true">
   <circle cx="32" cy="22" r="13" fill="none" stroke="currentColor" stroke-width="4"/>
   <path d="M27.5 18.5a4.6 4.6 0 1 1 6.2 4.3c-1.3.5-1.7 1.3-1.7 2.6" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>
@@ -39,7 +39,7 @@ const REEL_CARDS = 30;
 const REEL_TARGET = 25;
 
 const SECONDS = (ms: number) => (ms ? `${ms / 1000} seconds` : 'Off');
-const LOBBY_NOTE = 'Everyone gets the same character except the Bluffer.';
+const LOBBY_NOTE = `Everyone gets the same character except ${WORDS.role}.`;
 
 type Snapshot = View['room'];
 type Seat = Snapshot['players'][number];
@@ -255,7 +255,7 @@ export function bluff(root: HTMLElement): void {
     const onOff = (on: boolean) => [{ value: 'on', label: 'On', selected: on }, { value: 'off', label: 'Off', selected: !on }];
     const grid = kit.settingsGrid([
       kit.selectField('rounds', 'Clue rounds', opts(R.SETTINGS.rounds, String, st.rounds), host, true),
-      kit.selectField('hint', 'Bluffer hint', onOff(st.hint), host, true),
+      kit.selectField('hint', 'Impostor hint', onOff(st.hint), host, true),
       kit.selectField('turnMs', 'Turn timer', opts(R.SETTINGS.turnMs, SECONDS, st.turnMs), host, true),
       kit.selectField('talkMs', 'Discussion', opts(R.SETTINGS.talkMs, SECONDS, st.talkMs), host, true),
       kit.selectField('guess', 'Final guess', onOff(st.guess), host, true),
@@ -372,7 +372,7 @@ export function bluff(root: HTMLElement): void {
   //
   // Both versions have the same layout, the same steps on the same timeline
   // (bluff/timing.ts) and "Got it" in the same place, so neither the screen
-  // nor the timing gives the Bluffer away.
+  // nor the timing gives the impostor away.
 
   function revealView(): string {
     const role = v!.role;
@@ -736,7 +736,7 @@ export function bluff(root: HTMLElement): void {
       escaped: `${nameOf(r.bluffer)} ${r.bluffer === v!.me ? 'were' : 'was'} never caught.`,
       stole: `${nameOf(r.bluffer)} ${r.bluffer === v!.me ? 'were' : 'was'} caught, but guessed the character.`,
       missed: r.guessed ? `${nameOf(r.bluffer)} guessed ${esc(character(r.guessed)?.name ?? '')}. Wrong.` : `${nameOf(r.bluffer)} ran out of time to guess.`,
-      tied: 'Two tied votes in a row. The Bluffer got away.',
+      tied: `Two tied votes in a row. ${WORDS.Role} got away.`,
       '': '',
     }[r.outcome];
     const votes = Object.entries(r.votes);

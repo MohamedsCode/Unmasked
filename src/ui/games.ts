@@ -21,7 +21,7 @@ const games = [
   },
   {
     id: 'bluff', players: '3–6 players',
-    description: 'Everyone gets the same character except one player. Take turns giving clues, then vote out the Bluffer.',
+    description: 'Everyone gets the same character except one player. Take turns giving clues, then vote out the impostor.',
     action: 'Play',
   },
 ];
