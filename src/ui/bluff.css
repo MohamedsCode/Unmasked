@@ -1,0 +1,745 @@
+/* Bluff-only parts. Shared parts and the accent tokens live in src/styles.css (see docs/UI.md). */
+
+.bf-error:not(:empty) {
+  position: sticky;
+  top: 0;
+  z-index: 11;
+  padding: 10px;
+  background: var(--panel);
+  color: var(--danger);
+}
+
+/* ---------- a scene: one centered column under the bar ---------- */
+
+.bf-scene {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: calc(100dvh - 140px);
+  padding: 28px 0 40px;
+  text-align: center;
+}
+
+.bf-title {
+  margin: 0;
+  color: var(--fg-2);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.bf-big {
+  margin: 0;
+  font-size: clamp(28px, 4.4vw, 44px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.bf-scene .hint {
+  margin: 0;
+  max-width: 520px;
+}
+
+.bf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 18px;
+  min-height: 50px;
+}
+
+.bf-actions .btn {
+  min-width: 180px;
+}
+
+.bf-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 14%, var(--control-2));
+  color: var(--fg);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* ---------- intro ---------- */
+
+.bf-mark {
+  color: var(--accent);
+}
+
+.bf-mark-svg {
+  display: block;
+  width: clamp(72px, 12vw, 110px);
+  height: auto;
+}
+
+.bf-line {
+  margin: 0;
+  font-size: clamp(30px, 5vw, 52px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+
+/* ---------- the private reveal ---------- */
+
+.bf-stage {
+  --card: clamp(120px, 18vw, 168px);
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: calc(var(--card) * 4 / 3 + 40px);
+}
+
+/* The roulette: a strip of cards sliding under a window that fades at the edges. */
+.bf-reel {
+  /* Positioned, so card positions are measured from the reel's edge. */
+  position: relative;
+  width: min(100%, 900px);
+  overflow: hidden;
+  padding: 20px 0;
+  mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+}
+
+.bf-strip {
+  display: flex;
+  gap: 14px;
+  width: max-content;
+}
+
+.bf-reel-card {
+  flex: none;
+  width: var(--card);
+  transition:
+    opacity 360ms var(--ease),
+    transform 450ms cubic-bezier(0.3, 0.7, 0.35, 1.3),
+    filter 360ms var(--ease);
+}
+
+.bf-reel-card .portrait {
+  box-shadow: var(--shadow-md);
+}
+
+.bf-strip.is-landed .bf-reel-card:not(.is-target) {
+  opacity: 0.12;
+  filter: blur(2px);
+}
+
+.bf-strip.is-landed .is-target {
+  transform: scale(1.12);
+}
+
+.bf-strip.is-landed .is-target .portrait {
+  box-shadow: 0 0 0 2px var(--accent), 0 0 48px -6px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+
+/* The Bluffer's card: face down, then it flips to the mark. */
+.bf-secret {
+  position: relative;
+  width: var(--card);
+  aspect-ratio: 3 / 4;
+  border-radius: var(--radius-lg);
+  perspective: 800px;
+}
+
+.bf-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: inherit;
+  backface-visibility: hidden;
+  transition: transform 560ms cubic-bezier(0.3, 0.7, 0.35, 1.3);
+}
+
+.bf-back {
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  background:
+    repeating-linear-gradient(135deg, color-mix(in srgb, var(--accent) 16%, transparent) 0 2px, transparent 2px 10px),
+    linear-gradient(180deg, #24090c, #12070a);
+}
+
+.bf-front {
+  background: linear-gradient(180deg, var(--accent-hi), var(--accent-lo));
+  color: var(--on-accent);
+  transform: rotateY(180deg);
+}
+
+.bf-front .bf-mark-svg {
+  width: 58%;
+}
+
+.bf-secret.is-flipped .bf-back {
+  transform: rotateY(-180deg);
+}
+
+.bf-secret.is-flipped .bf-front {
+  transform: rotateY(0);
+}
+
+.bf-secret.is-static .bf-face {
+  transition: none;
+}
+
+.bf-name {
+  margin: 0;
+  font-size: clamp(28px, 4.6vw, 44px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+
+.bf-reveal .bf-name {
+  color: var(--accent);
+}
+
+.bf-sub,
+.bf-note {
+  margin: 0;
+  color: var(--fg-2);
+}
+
+/* The same height for the hint box and the plain line, so "Got it" sits in the same place for everyone. */
+.bf-note {
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+}
+
+.bf-hint {
+  display: inline-block;
+  padding: 8px 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.bf-got {
+  min-width: 200px;
+}
+
+/* ---------- turn order ---------- */
+
+.bf-order {
+  display: grid;
+  gap: 8px;
+  width: min(100%, 420px);
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bf-order-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.03);
+  text-align: left;
+  transition: border-color 220ms var(--ease), background 220ms var(--ease);
+}
+
+.bf-order-row.is-first {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+.bf-num {
+  min-width: 2ch;
+  color: var(--accent);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.bf-who {
+  flex: 1;
+  font-weight: 600;
+}
+
+.bf-you {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.bf-starts {
+  margin: 8px 0 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.bf-count {
+  min-height: 56px;
+  margin: 0;
+  color: var(--accent);
+  font-size: 48px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- clues and discussion ---------- */
+
+.bf-speaker {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  min-height: 150px;
+  align-content: center;
+}
+
+.bf-speaker .bf-avatar {
+  width: 64px;
+  height: 64px;
+  font-size: 22px;
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.bf-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bf-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 12px 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 14px;
+  transition: border-color 220ms var(--ease), background 220ms var(--ease), opacity 220ms var(--ease);
+}
+
+.bf-chip .bf-avatar {
+  width: 28px;
+  height: 28px;
+  font-size: 11px;
+}
+
+.bf-chip-num {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.bf-chip-name {
+  font-weight: 600;
+}
+
+.bf-chip-state {
+  display: inline-flex;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.bf-chip.is-now {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.bf-chip.is-now .bf-chip-state {
+  color: var(--accent);
+}
+
+.bf-chip.is-done .bf-chip-state {
+  color: var(--ok);
+}
+
+/* How many are ready to vote, out of how many are needed. */
+.bf-meter {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+
+.bf-meter p {
+  margin: 0;
+  color: var(--fg-2);
+}
+
+.bf-meter b {
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.bf-slots {
+  display: flex;
+  gap: 6px;
+}
+
+.bf-slots span {
+  width: 28px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--sunken);
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition: background 220ms var(--ease);
+}
+
+.bf-slots span.is-on {
+  background: var(--accent);
+  box-shadow: none;
+}
+
+.bf-peek {
+  max-width: 320px;
+  margin-top: 8px;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+/* What "Hold to peek" shows while it's held. */
+.bf-peek-card {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 20;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 200px;
+  padding: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  box-shadow: var(--shadow-lg);
+  text-align: center;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+.bf-peek-card .portrait,
+.bf-peek-card .bf-secret {
+  width: 120px;
+}
+
+.bf-peek-card small {
+  color: var(--fg-2);
+}
+
+/* ---------- voting ---------- */
+
+.bf-ballot {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  width: min(100%, 640px);
+}
+
+.bf-pick {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  min-height: 96px;
+  padding: 14px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--fg);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 150ms var(--ease), background 150ms var(--ease);
+}
+
+.bf-pick .bf-avatar {
+  width: 44px;
+  height: 44px;
+  font-size: 15px;
+}
+
+.bf-pick:hover:not(:disabled) {
+  border-color: var(--line-strong);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.bf-pick[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.bf-pick:disabled {
+  cursor: default;
+}
+
+.bf-pick:disabled:not([aria-pressed='true']) {
+  opacity: 0.5;
+}
+
+.bf-locked {
+  margin: 0;
+  color: var(--fg-2);
+}
+
+/* ---------- the vote reveal ---------- */
+
+.bf-tally {
+  gap: 22px;
+}
+
+/* Room for six votes stacked above a name, plus the step forward. */
+.bf-columns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 18px;
+  min-height: 290px;
+  padding-top: 24px;
+}
+
+.bf-column {
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: 6px;
+  width: 88px;
+  transition: opacity 400ms var(--ease), transform 450ms cubic-bezier(0.3, 0.7, 0.35, 1.3);
+}
+
+.bf-dots {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+}
+
+.bf-dot {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.bf-column-name {
+  overflow: hidden;
+  max-width: 100%;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bf-column-n {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bf-column.is-back {
+  opacity: 0.3;
+}
+
+.bf-column.is-top {
+  transform: scale(1.15);
+}
+
+.bf-verdict {
+  display: grid;
+  gap: 6px;
+  min-height: 96px;
+}
+
+.bf-tally.is-caught .bf-verdict .bf-big {
+  color: var(--ok);
+}
+
+.bf-tally.is-wrong .bf-verdict .bf-big {
+  color: var(--accent);
+}
+
+/* ---------- the final guess ---------- */
+
+.bf-guess {
+  justify-content: flex-start;
+}
+
+.bf-filter {
+  display: flex;
+  gap: 10px;
+  width: min(100%, 640px);
+}
+
+.bf-filter .field {
+  min-height: 44px;
+  font-size: 16px;
+}
+
+.bf-filter select {
+  flex: 0 1 40%;
+}
+
+.bf-grid {
+  width: 100%;
+  max-height: calc(100dvh - 380px);
+  min-height: 200px;
+  overflow: auto;
+  text-align: left;
+}
+
+.bf-guess-bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 20px;
+  width: 100%;
+  padding: 12px 0;
+  background: linear-gradient(transparent, var(--bg) 30%);
+}
+
+/* ---------- results ---------- */
+
+.bf-results.is-bluffer .bf-big {
+  color: var(--accent);
+}
+
+.bf-results.is-players .bf-big {
+  color: var(--ok);
+}
+
+.bf-pair {
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+  margin: 6px 0;
+}
+
+.bf-pair figure {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: clamp(110px, 16vw, 150px);
+  margin: 0;
+}
+
+.bf-pair .portrait,
+.bf-pair .bf-secret {
+  width: 100%;
+  box-shadow: var(--shadow-lg);
+}
+
+.bf-pair figcaption {
+  display: grid;
+  gap: 2px;
+}
+
+.bf-pair small {
+  color: var(--muted);
+}
+
+.bf-tables {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px 48px;
+  text-align: left;
+}
+
+.bf-list {
+  display: grid;
+  gap: 4px;
+  min-width: 200px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bf-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.bf-list .is-hit {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.bf-next {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  width: min(100%, 640px);
+  margin-top: 8px;
+}
+
+.bf-next .btn {
+  flex: 1 1 0;
+  width: auto;
+}
+
+/* ---------- phones ---------- */
+
+@media (max-width: 640px) {
+  .bf-scene {
+    gap: 12px;
+    min-height: calc(100dvh - 160px);
+    padding: 18px 0 28px;
+  }
+
+  .bf-stage {
+    --card: 120px;
+  }
+
+  .bf-actions .btn,
+  .bf-got {
+    width: 100%;
+  }
+
+  .bf-ballot {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .bf-columns {
+    gap: 8px;
+  }
+
+  .bf-column {
+    width: 64px;
+  }
+
+  .bf-pair {
+    gap: 16px;
+  }
+
+  .bf-next .btn {
+    flex-basis: 100%;
+  }
+
+  .bf-peek {
+    width: 100%;
+    max-width: none;
+  }
+}

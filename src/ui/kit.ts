@@ -13,7 +13,7 @@ import { categoryGroups, categoryPoster, type Category } from '../categories';
 import { icons } from './icons';
 import { esc, initials } from './util';
 
-export type Game = 'unmasked' | 'trace' | 'lineup';
+export type Game = 'unmasked' | 'trace' | 'lineup' | 'bluff';
 
 /**
  * Builds the attributes that wire a control to its game's click handler,
@@ -194,6 +194,12 @@ export const BOARD_NOTE = 'Picked at random, evenly from each category.';
 /** Slider, a short note and the start button, laid out like Unmasked's. */
 export const startControls = (sliderHtml: string, note: string, button: string) =>
   `<div class="lobby-block lobby-controls">${sliderHtml}<p class="hint limit-split">${note}</p>${button}</div>`;
+
+/**
+ * A game's settings in the lobby: a grid of inline selectField()s. Pass it to
+ * startControls() in place of a slider.
+ */
+export const settingsGrid = (fields: string[]) => `<div class="lobby-settings">${fields.join('')}</div>`;
 
 export interface Option { value: string; label: string; selected: boolean }
 

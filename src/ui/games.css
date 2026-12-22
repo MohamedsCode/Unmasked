@@ -1,9 +1,10 @@
 ﻿.unmasked { --ink: var(--accent-hi); }
 .trace { --ink: var(--accent); }
 .lineup { --ink: var(--accent); }
+.bluff { --ink: var(--accent); }
 
 .games {
-  width: min(1120px, 100% - 48px);
+  width: min(1240px, 100% - 48px);
   margin: auto;
   min-height: 100svh;
   display: flex;
@@ -21,7 +22,7 @@
 
 .game-list {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 20px;
 }
 
@@ -111,7 +112,7 @@
   a.game-card:hover .game-cta span { transform: translateX(3px); }
 }
 
-@media (max-width: 1000px) {
+@media (max-width: 1180px) {
   .games { width: min(860px, 100% - 48px); }
   .game-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

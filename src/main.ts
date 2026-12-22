@@ -50,6 +50,9 @@ if (isLocked(query.get('game'))) {
 } else if (query.get('game') === 'trace') {
   document.title = 'Trace';
   void import('./ui/trace').then(({ trace }) => trace(root));
+} else if (query.get('game') === 'bluff') {
+  document.title = 'Bluff';
+  void import('./ui/bluff').then(({ bluff }) => bluff(root));
 } else if (query.get('game') === 'lineup') {
   document.title = 'Lineup';
   void import('./ui/lineup').then(({ lineup }) => lineup(root));

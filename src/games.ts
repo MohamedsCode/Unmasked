@@ -9,6 +9,7 @@ export const LOCKED: Record<Game, boolean> = {
   unmasked: false,
   trace: true,
   lineup: true,
+  bluff: true,
 };
 
 /** True for a game id that exists and is locked. */

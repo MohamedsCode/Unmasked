@@ -21,6 +21,7 @@ Shared parts come from [`src/ui/kit.ts`](../src/ui/kit.ts). Never hand-write the
 | Sliders | `slider()` and `showSlider()`; `snapSlider()` to catch on round numbers |
 | Start | `startControls()`, `startButton()`, `waitingFor()` |
 | Dropdowns | `selectField()`; pass `inline` to put the label beside it |
+| Game settings | `settingsGrid()`: inline dropdowns in a grid, passed to `startControls()` in place of a slider |
 | Round timers | `countdown()` and `showCountdown()`: centered at the top of the game bar, shifting gradually to red over the last 30 seconds |
 | Fitting other screens | `fitValue()`: the largest size of a CSS variable at which the page doesn't scroll |
 | Dialogs | a `<dialog class="dialog">` with an `h2`, text and a Close button |

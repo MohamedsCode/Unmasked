@@ -38,6 +38,13 @@
 
 /* ---------- game accents: a game sets only these tokens (docs/UI.md) ---------- */
 
+.bluff {
+  --accent: #ef4444;
+  --accent-hi: #f87171;
+  --accent-lo: #dc2626;
+  --on-accent: #1f0507;
+}
+
 .lineup {
   --accent: #a99bff;
   --accent-hi: #c0b6ff;
@@ -664,6 +671,18 @@ input {
   min-height: 44px;
   font-size: 16px;
   color: var(--fg);
+}
+
+/* Game settings in the lobby (kit.settingsGrid): inline dropdowns, two to a row where they fit. */
+.lobby-settings {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+  gap: 8px 16px;
+}
+
+.lobby-settings .select-field .field {
+  min-height: 40px;
+  font-size: 15px;
 }
 
 /* label, dropdown and link on one row */

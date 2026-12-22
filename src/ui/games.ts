@@ -19,6 +19,11 @@ const games = [
     description: 'Everyone puts the same cards in order by a word like “Aura”. Score a point for every card you place where the Judge did.',
     action: 'Play',
   },
+  {
+    id: 'bluff', players: '3–6 players',
+    description: 'Everyone gets the same character except one player. Take turns giving clues, then vote out the Bluffer.',
+    action: 'Play',
+  },
 ];
 
 const people = `<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">

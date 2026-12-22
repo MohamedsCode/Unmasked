@@ -39,6 +39,20 @@ Each round, everyone gets the same random word and 6–10 cards, and orders them
 - `src/lineup/client.ts`: connections, the clock offset and submitting when time is up.
 - `src/ui/lineup.ts`: the screens, including drag, tap and keyboard ordering, and the reveal.
 
+## Bluff
+
+Open `/?game=bluff`. Bluff has 3–6 players and uses the same PeerJS room setup as Lineup: the host's browser holds the room and runs the rules.
+
+Everyone but one player (the Bluffer) gets the same secret character. Players give one-word clues out loud in a random order, discuss, and vote in secret; the vote starts once a majority is ready. A caught Bluffer gets 45 seconds to guess the character and steal the win. Characters come from each selected series' top 30.
+
+The host sends everyone the public state and each player only their own role, so the Bluffer's browser never receives the character. The secret, the Bluffer and the votes stay out of the public state until the round reaches them. The host's own browser does hold them, so like the other games this assumes friends playing on the normal site. If the host leaves mid-round, the next host can't know who the Bluffer was, so that round is cancelled.
+
+- `src/bluff/pool.ts`: each series' top 30 (Overwatch and Deadlock hand-picked).
+- `src/bluff/rules.ts`: phases, roles, turns, voting, ties, the final guess and scoring. Unit tested.
+- `src/bluff/protocol.ts`: wire validation, the public state and the private role.
+- `src/bluff/timing.ts`: the animation timings, tested against the phase lengths.
+- `src/bluff/client.ts` and `src/ui/bluff.ts`: connections and screens.
+
 ## Deploy (Vercel)
 
 Import the repo in Vercel. It detects Vite automatically (build: `npm run build`, output: `dist`).
