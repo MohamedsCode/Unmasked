@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 180">
+  <defs>
+    <pattern id="grid" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)">
+      <path d="M0 0H7" stroke="#0b6b47" stroke-width="2"/>
+    </pattern>
+    <g id="coin">
+      <ellipse cx="0" cy="0" rx="34" ry="11" fill="#ffc547" stroke="#03170e" stroke-width="5"/>
+    </g>
+  </defs>
+  <rect width="420" height="180" fill="#22c987"/>
+  <path fill="url(#grid)" d="M0 0h150L0 120zM420 180H270l150-120z"/>
+  <!-- the stack of coins -->
+  <g stroke="#03170e" stroke-width="5" stroke-linejoin="round">
+    <path d="M196 150v-12h68v12a34 11 0 0 1-68 0z" fill="#e5a92e"/>
+    <path d="M196 138v-12h68v12a34 11 0 0 1-68 0z" fill="#ffc547"/>
+    <path d="M196 126v-12h68v12a34 11 0 0 1-68 0z" fill="#e5a92e"/>
+    <path d="M196 114v-12h68v12a34 11 0 0 1-68 0z" fill="#ffc547"/>
+  </g>
+  <use href="#coin" x="230" y="102"/>
+  <!-- the cat on the top coin -->
+  <path d="M219 105c-1-2-1-4 0-6l1-6 5 3a10 10 0 0 1 10 0l5-3 1 6c1 2 1 4 0 6-2 2-5 3-11 3s-9-1-11-3z" fill="#03170e"/>
+  <!-- the gavel coming down -->
+  <g fill="#03170e" transform="rotate(-32 168 58)">
+    <rect x="128" y="34" width="84" height="34" rx="8"/>
+    <rect x="120" y="38" width="12" height="26" rx="4"/>
+    <rect x="208" y="38" width="12" height="26" rx="4"/>
+    <rect x="162" y="66" width="14" height="82" rx="7"/>
+  </g>
+  <!-- the strike -->
+  <g stroke="#03170e" stroke-width="5" stroke-linecap="round" fill="none">
+    <path d="M272 84l14-10M278 98l18-2M190 84l-12-10"/>
+  </g>
+  <!-- coins flying off -->
+  <g stroke="#03170e" stroke-width="4" fill="#ffc547">
+    <circle cx="318" cy="66" r="12"/><circle cx="346" cy="104" r="9"/><circle cx="300" cy="34" r="7"/>
+  </g>
+</svg>

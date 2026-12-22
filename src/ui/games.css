@@ -3,6 +3,7 @@
 .lineup { --ink: var(--accent); }
 .bluff { --ink: var(--accent); }
 .matchup { --ink: var(--accent); }
+.sold { --ink: var(--accent); }
 
 .games {
   width: min(1240px, 100% - 48px);

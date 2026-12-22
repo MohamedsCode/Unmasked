@@ -4,7 +4,9 @@ import { prompts as lineupPrompts } from '../src/lineup/prompts';
 import { prompts as matchupPrompts } from '../src/matchup/prompts';
 import { SETTINGS as BLUFF } from '../src/bluff/rules';
 import { MAX_CARDS, MIN_CARDS } from '../src/lineup/rules';
-import { country, day, GAMES, LINEUP_WORDS, MATCHUP_PROMPTS, parseReport, readRecord, record, SERIES, summarize } from './_stats.js';
+import { PROMPTS as SOLD } from '../src/sold/prompts';
+import { BID_TIMES, MAX_PLAYERS as SOLD_MAX, MIN_PLAYERS as SOLD_MIN } from '../src/sold/rules';
+import { country, day, GAMES, LINEUP_WORDS, MATCHUP_PROMPTS, parseReport, readRecord, record, SERIES, SOLD_PROMPTS, summarize } from './_stats.js';
 import handler from './stats.js';
 
 const good = {
@@ -18,6 +20,9 @@ describe('stat lists match the games', () => {
     expect(LINEUP_WORDS).toEqual(lineupPrompts.map((p) => p.word));
     expect(MATCHUP_PROMPTS).toEqual([...matchupPrompts]);
     expect(GAMES.bluff.settings.rounds).toEqual([...BLUFF.rounds]);
+    expect(SOLD_PROMPTS).toEqual([...SOLD]);
+    expect(GAMES.sold.settings.timer).toEqual(BID_TIMES.map((ms) => ms / 1000));
+    expect(GAMES.sold.players).toEqual([SOLD_MIN, SOLD_MAX]);
     expect(GAMES.lineup.settings.cards).toEqual({ min: MIN_CARDS, max: MAX_CARDS });
     const characters = categories.reduce((n, c) => n + c.characters.length, 0);
     expect(GAMES.trace.settings.board.max).toBeGreaterThanOrEqual(characters);

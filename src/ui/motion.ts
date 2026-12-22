@@ -119,3 +119,95 @@ export function timeline(origin: number) {
     after: (ms: number, fn: () => void) => setTimeout(fn, Math.max(0, at(ms))),
   };
 }
+
+export interface RollTiming {
+  /** Wait before the first word. */
+  lead: number;
+  /** How long the words cycle before the last one. */
+  duration: number;
+  /** How many words go past. */
+  steps: number;
+  /** How long the final word takes to land. */
+  land: number;
+}
+
+/**
+ * Cycle words in `box` like a slot reel, quick at first and slowing to a stop
+ * on `word` (e.g. a random prompt). With `spin: false` the word just lands.
+ * Calls `done` once it has landed. The landed word gets the `is-final` class.
+ */
+export function roll(box: HTMLElement, word: string, words: readonly string[], spin: boolean, t: RollTiming, done: () => void): void {
+  box.innerHTML = '';
+  const show = (text: string, final: boolean, duration: number) => {
+    const out = box.querySelector<HTMLElement>('span:last-child');
+    const span = document.createElement('span');
+    span.textContent = text;
+    box.append(span);
+    if (out) out.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: calm() ? 'none' : 'translateY(-60%)' }],
+      { duration, easing: EASE.in, fill: 'forwards' }).finished.then(() => out.remove(), () => {});
+    span.animate(final && !calm()
+      ? [{ opacity: 0, transform: 'translateY(60%)' }, { opacity: 1, transform: 'translateY(-5%) scale(1.08)', offset: 0.6 }, { opacity: 1, transform: 'none' }]
+      : [{ opacity: 0, transform: calm() ? 'none' : 'translateY(60%)' }, { opacity: 1, transform: 'none' }],
+      { duration, easing: EASE.out, fill: 'backwards' });
+    if (final) span.classList.add('is-final');
+  };
+  const others = words.filter((w) => w !== word);
+  if (!spin || !others.length) {
+    setTimeout(() => { show(word, true, t.land); setTimeout(done, t.land); }, t.lead);
+    return;
+  }
+  const when = (i: number) => {
+    const x = i / t.steps;
+    return t.lead + t.duration * (0.25 * x + 0.75 * x * x);
+  };
+  let last = '';
+  for (let i = 0; i <= t.steps; i++) {
+    const final = i === t.steps;
+    let text = word;
+    if (!final) do text = others[Math.floor(Math.random() * others.length)]; while (text === last && others.length > 1);
+    last = text;
+    const step = final ? t.land : Math.min(140, (when(i + 1) - when(i)) * 0.85);
+    setTimeout(() => show(text, final, step), when(i));
+  }
+  setTimeout(done, when(t.steps) + t.land);
+}
+
+/**
+ * Count a number shown in `el` from `from` to `to` (e.g. a balance), easing
+ * out. `format` turns each value into text. With reduced motion it jumps.
+ */
+export function count(el: HTMLElement, from: number, to: number, o: { duration?: number; delay?: number; format?: (n: number) => string } = {}): void {
+  const { duration = DURATION.enter, delay = 0, format = String } = o;
+  const token = String(Math.random());
+  el.dataset.count = token;
+  el.textContent = format(from);
+  if (calm() || from === to) {
+    setTimeout(() => { if (el.dataset.count === token) el.textContent = format(to); }, delay);
+    return;
+  }
+  const start = performance.now() + delay;
+  const frame = (now: number) => {
+    if (el.dataset.count !== token) return;
+    const x = Math.min(1, Math.max(0, (now - start) / duration));
+    const eased = 1 - (1 - x) ** 3;
+    el.textContent = format(Math.round(from + (to - from) * eased));
+    if (x < 1) requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+
+/**
+ * Send `el` flying onto `target` (e.g. a bought card into its owner's team):
+ * it moves and shrinks onto the target's center, fading at the end.
+ */
+export function fly(el: HTMLElement, target: Element, o: { duration?: number; delay?: number } = {}): Promise<void> {
+  const { duration = DURATION.screen, delay = 0 } = o;
+  const a = el.getBoundingClientRect();
+  const b = target.getBoundingClientRect();
+  const scale = Math.max(0.08, Math.min(b.width / a.width, b.height / a.height));
+  const to = `translate(${b.left + b.width / 2 - (a.left + a.width / 2)}px, ${b.top + b.height / 2 - (a.top + a.height / 2)}px) scale(${scale})`;
+  const frames: Keyframe[] = calm()
+    ? [{ opacity: 1 }, { opacity: 0 }]
+    : [{ opacity: 1, transform: 'none' }, { opacity: 1, offset: 0.75 }, { opacity: 0, transform: to }];
+  return el.animate(frames, { duration, delay, easing: EASE.move, fill: 'forwards' }).finished.then(() => {}, () => {});
+}

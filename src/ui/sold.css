@@ -1,0 +1,918 @@
+/* Sold-only parts. Shared parts and the accent tokens (and --coin) live in src/styles.css (see docs/UI.md). */
+
+.sd-error:not(:empty) {
+  position: sticky;
+  top: 0;
+  z-index: 11;
+  padding: 10px;
+  background: var(--panel);
+  color: var(--danger);
+}
+
+.sd-kicker {
+  margin: 0;
+  color: var(--fg-2);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.sd-big {
+  margin: 0;
+  font-size: clamp(24px, 3.2vw, 32px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.sd-prompt {
+  margin: 0;
+  color: var(--accent-hi);
+  font-size: clamp(22px, 3vw, 34px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  text-shadow: 0 0 28px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+/* ---------- Bingus Coins ---------- */
+
+.sd-coin {
+  display: inline-block;
+  flex: none;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.14em;
+}
+
+.sd-coin-rim { fill: var(--coin); }
+.sd-coin-inner { fill: color-mix(in srgb, var(--coin) 80%, #000); }
+.sd-coin-cat { fill: color-mix(in srgb, var(--coin) 30%, #140c00); }
+.sd-coin-eye { fill: var(--coin); }
+
+.sd-coins {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sd-coins b {
+  font-weight: 800;
+}
+
+/* Low balances turn amber; an empty one goes grey. */
+.is-low .sd-coins b,
+.sd-bal.is-low b { color: var(--warn); }
+.is-empty .sd-coins,
+.sd-bal.is-empty { color: var(--muted); }
+.is-empty .sd-coin,
+.sd-bal.is-empty .sd-coin { filter: grayscale(1); opacity: 0.6; }
+
+/* ---------- a centered scene (intro, results) ---------- */
+
+.sd-scene {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: calc(100dvh - 140px);
+  padding: 28px 0 40px;
+  text-align: center;
+}
+
+.sd-scene .hint {
+  margin: 0;
+}
+
+/* ---------- intro ---------- */
+
+.sd-gavel {
+  display: block;
+  width: clamp(64px, 10vw, 96px);
+  height: auto;
+  fill: var(--accent);
+}
+
+.sd-intro-mark {
+  height: 0;
+  overflow: visible;
+  translate: 0 -90px;
+}
+
+.sd-roll {
+  position: relative;
+  width: min(100%, 900px);
+  height: 2.3em;
+  color: var(--accent-hi);
+  font-size: clamp(34px, 6vw, 68px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+  clip-path: inset(-12% 0);
+}
+
+.sd-roll span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.sd-budget {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin-top: 18px;
+}
+
+.sd-budget-n {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  font-size: clamp(48px, 8vw, 80px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.sd-budget-n .sd-coin {
+  filter: drop-shadow(0 6px 22px color-mix(in srgb, var(--coin) 45%, transparent));
+}
+
+.sd-budget-name {
+  margin: 0;
+  color: var(--coin);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ---------- an auction: players | card and bidding | your team ---------- */
+
+.sd-auction {
+  --card: 280px;
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr) 250px;
+  align-items: start;
+  gap: 24px;
+  padding: 20px 0 28px;
+}
+
+.sd-side {
+  position: sticky;
+  top: 84px;
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+}
+
+.sd-side > .label {
+  margin: 0;
+}
+
+.sd-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  text-align: center;
+}
+
+.sd-head {
+  display: grid;
+  gap: 4px;
+}
+
+/* Which auction this is, and the history (phones; wide screens have them in the bar). */
+.sd-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  color: var(--fg-2);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.sd-final {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  color: var(--fg-2);
+}
+
+.sd-final strong {
+  color: var(--coin);
+  font-size: 20px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* The card: face down (a coin), then flipped over to the character. */
+.sd-stage {
+  display: grid;
+  place-items: center;
+}
+
+.sd-card {
+  position: relative;
+  width: var(--card);
+  aspect-ratio: 3 / 4;
+  border-radius: var(--radius-lg);
+  perspective: 900px;
+}
+
+.sd-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  backface-visibility: hidden;
+  transition: transform 320ms var(--ease);
+}
+
+.sd-card .sd-back {
+  display: grid;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  background:
+    radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
+    var(--panel);
+  font-size: calc(var(--card) * 0.34);
+  box-shadow: var(--shadow-lg);
+}
+
+.sd-card .sd-front {
+  transform: rotateY(180deg);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  box-shadow: var(--shadow-lg), 0 0 40px -12px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.sd-card.is-flipped .sd-back { transform: rotateY(-180deg); }
+.sd-card.is-flipped .sd-front { transform: rotateY(0); }
+.sd-card.is-static .sd-face { transition: none; }
+
+.sd-card .portrait {
+  height: 100%;
+  border-radius: 0;
+}
+
+.sd-card-name {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  gap: 2px;
+  padding: 36px 14px 12px;
+  background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.85));
+  text-align: left;
+}
+
+.sd-card-name strong {
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+.sd-card-name small {
+  color: var(--fg-2);
+}
+
+.sd-auction.is-final .sd-card .sd-front {
+  border-color: var(--coin);
+  box-shadow: var(--shadow-lg), 0 0 46px -10px color-mix(in srgb, var(--coin) 60%, transparent);
+}
+
+/* Unsold: a red stamp across the card. */
+.sd-stamp {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  margin: 0;
+  padding: 4px 14px;
+  border: 4px solid var(--danger);
+  border-radius: var(--radius);
+  color: var(--danger);
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  font-size: calc(var(--card) * 0.13);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  translate: -50% -50%;
+  rotate: -14deg;
+}
+
+/* ---------- the dock under the card ---------- */
+
+.sd-dock {
+  width: min(100%, 520px);
+}
+
+.sd-bid {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  transition: opacity 150ms var(--ease);
+}
+
+.sd-bid:disabled {
+  opacity: 0.5;
+}
+
+.sd-sudden {
+  margin: 0;
+  color: var(--fg-2);
+}
+
+.sd-sudden strong {
+  display: block;
+  color: var(--accent-hi);
+  font-size: 20px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.sd-amount {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 6px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--control-2);
+  font-size: 34px;
+  cursor: text;
+  transition: border-color 150ms var(--ease);
+}
+
+.sd-amount:focus-within {
+  border-color: var(--accent);
+}
+
+.sd-amount input {
+  width: 5.2ch;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.sd-amount input:focus {
+  outline: none;
+}
+
+.sd-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  grid-auto-flow: column;
+  gap: 6px;
+}
+
+.sd-steps .btn {
+  min-width: 0;
+  padding: 0 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sd-quick {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.sd-go {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 10px;
+}
+
+/* Locked in, watching, or waiting. */
+.sd-locked {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
+
+.sd-locked .hint {
+  margin: 0;
+}
+
+.sd-check {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+}
+
+.sd-check .icon {
+  width: 26px;
+  height: 26px;
+}
+
+.sd-mine-n {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 24px;
+}
+
+.sd-mine-n.is-hidden .sd-coins b {
+  filter: blur(9px);
+}
+
+/* ---------- the bid reveal ---------- */
+
+.sd-reveal {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+
+.sd-bids {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sd-bidcard {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 92px;
+  transition: opacity 200ms var(--ease), translate 200ms var(--ease);
+}
+
+.sd-flip {
+  position: relative;
+  width: 100%;
+  height: 64px;
+  perspective: 600px;
+}
+
+.sd-flip .sd-face {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line-strong);
+  background: var(--control-2);
+  font-size: 19px;
+  transition-duration: 220ms;
+}
+
+.sd-flip .sd-back {
+  color: var(--muted);
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.sd-flip .sd-front {
+  transform: rotateY(180deg);
+}
+
+.sd-bidcard.is-flipped .sd-back { transform: rotateY(-180deg); }
+.sd-bidcard.is-flipped .sd-front { transform: rotateY(0); }
+
+.sd-pass {
+  color: var(--muted);
+  font-size: 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.sd-bidder {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--fg-2);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The top bid lifts and lights up; the rest step back. */
+.sd-bidcard.is-top {
+  translate: 0 -6px;
+}
+
+.sd-bidcard.is-top .sd-front {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, var(--control-2));
+  box-shadow: 0 0 24px -6px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+
+.sd-bidcard.is-back {
+  opacity: 0.5;
+}
+
+.sd-verdict {
+  display: grid;
+  gap: 4px;
+  min-height: 74px;
+}
+
+.sd-verdict .sd-sub {
+  margin: 0;
+  color: var(--fg-2);
+}
+
+/* ---------- players and teams ---------- */
+
+.sd-players ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sd-player {
+  display: grid;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+
+.sd-player:first-child {
+  border-top: 0;
+}
+
+.sd-player-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sd-player-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.sd-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 14%, var(--control-2));
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.sd-player.is-me .sd-avatar {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.sd-who {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.sd-who strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sd-bal {
+  font-size: 14px;
+}
+
+.sd-state {
+  flex: none;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.sd-state.is-locked {
+  color: var(--ok);
+}
+
+.sd-dot {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.sd-player.is-gone {
+  opacity: 0.55;
+}
+
+.sd-thumbs {
+  display: flex;
+  gap: 4px;
+  padding-left: 44px;
+}
+
+.sd-thumbs:empty {
+  display: none;
+}
+
+.sd-mini {
+  width: 26px;
+}
+
+.sd-mini .initials {
+  font-size: 9px;
+}
+
+.sd-more {
+  align-self: center;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.sd-team-grid,
+.sd-roster {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+  gap: 8px;
+}
+
+.sd-team-grid .hint,
+.sd-roster .hint {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.sd-team .sd-roster {
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+}
+
+/* A bought character: its portrait with the price it went for. */
+.sd-thumb {
+  position: relative;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  cursor: pointer;
+}
+
+.sd-thumb:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.sd-thumb .initials {
+  font-size: 13px;
+}
+
+.sd-price {
+  position: absolute;
+  inset: auto 4px 4px auto;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  color: var(--coin);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.sd-balance {
+  margin: 0;
+  font-size: 28px;
+}
+
+/* ---------- results ---------- */
+
+.sd-results {
+  justify-content: flex-start;
+}
+
+.sd-results-head {
+  display: grid;
+  gap: 6px;
+}
+
+.sd-teams {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
+  gap: 16px;
+  width: 100%;
+  text-align: left;
+}
+
+.sd-team {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 16px;
+}
+
+.sd-team h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.sd-team h2 small {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.sd-team .hint {
+  margin: 0;
+}
+
+.sd-team-foot {
+  margin: 0;
+  color: var(--fg-2);
+  font-size: 14px;
+}
+
+.sd-next {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+/* ---------- dialogs ---------- */
+
+.sd-history {
+  display: grid;
+  gap: 14px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.sd-history > li p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 6px;
+  color: var(--fg);
+}
+
+.sd-history small {
+  color: var(--muted);
+}
+
+.sd-num {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.sd-bidlist {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.sd-bidlist li {
+  display: flex;
+  justify-content: space-between;
+  color: var(--fg-2);
+}
+
+.sd-bidlist li.is-hit {
+  color: var(--accent-hi);
+  font-weight: 700;
+}
+
+.sd-big-portrait {
+  width: min(220px, 70%);
+  margin: 0 auto;
+}
+
+.dialog .sd-roster {
+  margin: 12px 0;
+}
+
+/* ---------- smaller screens ---------- */
+
+@media (min-width: 900px) {
+  .sd-meta {
+    display: none;
+  }
+}
+
+@media (max-width: 1180px) {
+  .sd-auction {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+
+  .sd-mine {
+    display: none;
+  }
+}
+
+@media (max-width: 899px) {
+  .sd-auction {
+    --card: 200px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 10px 0 16px;
+  }
+
+  /* Players: a row of compact chips. Tap one to see their team. */
+  .sd-side {
+    position: static;
+    padding: 8px;
+  }
+
+  .sd-players > .label {
+    display: none;
+  }
+
+  .sd-players ul {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+  }
+
+  .sd-player {
+    flex: 1 0 64px;
+    padding: 0;
+    border: 0;
+  }
+
+  .sd-player-btn {
+    position: relative;
+    flex-direction: column;
+    gap: 2px;
+    padding: 4px 2px;
+    text-align: center;
+  }
+
+  .sd-who strong {
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .sd-bal {
+    font-size: 12px;
+  }
+
+  .sd-avatar {
+    width: 28px;
+    height: 28px;
+    font-size: 11px;
+  }
+
+  .sd-state {
+    position: absolute;
+    top: 2px;
+    right: 4px;
+  }
+
+  .sd-thumbs {
+    display: none;
+  }
+
+  .sd-center {
+    gap: 10px;
+  }
+
+  .sd-amount {
+    font-size: 28px;
+  }
+
+  .sd-teams {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

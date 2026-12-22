@@ -16,6 +16,7 @@ const TAGLINES: Record<Game, string> = {
   lineup: '2\u20134 players. Order the cards the way the Judge would.',
   bluff: '3\u20136 players. Everyone knows the character except one. Find the impostor.',
   matchup: 'One player. Two characters at a time. Crown the winner.',
+  sold: '2\u20136 players. Bid in secret with 1,000 coins each. Build the best team.',
 };
 
 export function renderHome(root: HTMLElement, h: HomeHandlers, error = '', game: Game = 'unmasked'): void {

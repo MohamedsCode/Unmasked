@@ -14,6 +14,16 @@ export const LINEUP_WORDS = ['Strength', 'GOAT', 'Bum', 'Aura', 'Glaze', 'Smell'
 
 export const MATCHUP_PROMPTS = ['Best written', 'Most iconic', 'Most GOATed', 'Biggest bum', 'Most aura', 'Best character design', 'Most potential', 'Strongest', 'Biggest fraud'];
 
+export const SOLD_PROMPTS = [
+  'Strength', 'Intelligence', 'Speed', 'Battle IQ', 'Abilities', 'Potential', 'Durability', 'Team fight',
+  'Aura', 'Drip', 'Character design', 'Attractiveness', 'Most intimidating', 'Best transformations', 'Most iconic', 'Coolest characters',
+  'Best written', 'Best backstories', 'Character development', 'Most likeable', 'Funniest', 'Most loyal', 'Best personalities', 'GOAT',
+  'Biggest frauds', 'Biggest bums', 'Most overrated', 'Most glazed', 'Biggest egos', 'Most annoying', 'Most wasted potential', 'Biggest menaces',
+  'Survive a zombie apocalypse', 'Pull off a bank robbery', 'Win a football tournament', 'Escape a maximum-security prison',
+  'Protect the president', 'Build a criminal organization', 'Survive on a deserted island', 'Start a successful business',
+  'Win a roast battle', 'Take over the world', 'Build the worst possible family', 'Win a school fight without powers',
+];
+
 /** Per game: allowed player counts and settings (a list of values, or an integer range). */
 export const GAMES = {
   unmasked: { players: [2, 2], settings: { board: { min: 2, max: 999 } } },
@@ -21,6 +31,7 @@ export const GAMES = {
   lineup: { players: [2, 4], settings: { prompt: LINEUP_WORDS, cards: { min: 6, max: 10 } } },
   bluff: { players: [3, 6], settings: { rounds: [1, 2, 3] } },
   matchup: { players: [1, 1], settings: { size: [8, 16, 32, 64], prompt: [...MATCHUP_PROMPTS, 'custom'] } },
+  sold: { players: [2, 6], settings: { prompt: [...SOLD_PROMPTS, 'custom'], timer: [15, 20] } },
 };
 
 export const DEVICES = ['phone', 'computer'];

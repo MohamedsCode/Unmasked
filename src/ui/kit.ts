@@ -13,7 +13,7 @@ import { categoryGroups, categoryPoster, type Category } from '../categories';
 import { icons } from './icons';
 import { esc, initials } from './util';
 
-export type Game = 'unmasked' | 'trace' | 'lineup' | 'bluff' | 'matchup';
+export type Game = 'unmasked' | 'trace' | 'lineup' | 'bluff' | 'matchup' | 'sold';
 
 /**
  * Builds the attributes that wire a control to its game's click handler,
@@ -201,7 +201,29 @@ export const startControls = (sliderHtml: string, note: string, button: string) 
  */
 export const settingsGrid = (fields: string[]) => `<div class="lobby-settings">${fields.join('')}</div>`;
 
-export interface Option { value: string; label: string; selected: boolean }
+export interface Option {
+  value: string;
+  label: string;
+  selected: boolean;
+  /** Options with the same group are listed together under its name (consecutive ones only). */
+  group?: string;
+}
+
+/** Options as markup, with consecutive options of one group inside an <optgroup>. */
+function optionList(options: Option[]): string {
+  let html = '';
+  let open = '';
+  for (const o of options) {
+    const group = o.group ?? '';
+    if (group !== open) {
+      if (open) html += '</optgroup>';
+      if (group) html += `<optgroup label="${esc(group)}">`;
+      open = group;
+    }
+    html += `<option value="${esc(o.value)}" ${o.selected ? 'selected' : ''}>${esc(o.label)}</option>`;
+  }
+  return open ? html + '</optgroup>' : html;
+}
 
 /**
  * A row of mutually exclusive choices (e.g. tournament sizes). `act(name, value)`
@@ -213,8 +235,7 @@ export const segmented = (name: string, label: string, options: (Option & { disa
 
 /** A labelled dropdown, e.g. Trace's clue giver. `inline` puts the label beside it. */
 export const selectField = (id: string, label: string, options: Option[], enabled: boolean, inline = false) =>
-  `<label class="select-field${inline ? ' is-inline' : ''}">${label}<select class="field" id="${id}" ${enabled ? '' : 'disabled'}>${options.map((o) =>
-    `<option value="${esc(o.value)}" ${o.selected ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select></label>`;
+  `<label class="select-field${inline ? ' is-inline' : ''}">${label}<select class="field" id="${id}" ${enabled ? '' : 'disabled'}>${optionList(options)}</select></label>`;
 
 /** A labelled text box, styled like selectField(). `attrs` adds maxlength, placeholder and so on. */
 export const textField = (id: string, label: string, value: string, attrs = '') =>
@@ -262,12 +283,15 @@ export const countdown = (id = 'countdown') =>
 /** How long before the end the timer starts turning red. */
 const COUNTDOWN_RED_MS = 30_000;
 
-/** `urgent: false` keeps it neutral, for counting down to something that isn't a deadline. */
-export function showCountdown(el: HTMLElement, msLeft: number, totalMs: number, urgent = true): void {
+/**
+ * `urgent: false` keeps it neutral, for counting down to something that isn't a deadline.
+ * `redMs` is how long before the end it starts turning red (shorter for short timers, e.g. Sold's bids).
+ */
+export function showCountdown(el: HTMLElement, msLeft: number, totalMs: number, urgent = true, redMs = COUNTDOWN_RED_MS): void {
   const left = Math.max(0, Math.min(msLeft, totalMs));
   const s = Math.ceil(left / 1000);
   el.querySelector('.countdown-time')!.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-  el.style.setProperty('--red', urgent ? `${Math.round((1 - Math.min(1, left / COUNTDOWN_RED_MS)) * 100)}%` : '0%');
+  el.style.setProperty('--red', urgent ? `${Math.round((1 - Math.min(1, left / redMs)) * 100)}%` : '0%');
 }
 
 /**

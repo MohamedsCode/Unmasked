@@ -188,40 +188,7 @@ export function matchup(root: HTMLElement): void {
 
   /** Roll the words to the tournament's prompt (or just show it). */
   function spin(box: HTMLElement, roll: boolean, done: () => void) {
-    box.innerHTML = '';
-    const word = t!.prompt;
-    const show = (text: string, final: boolean, duration: number) => {
-      const out = box.querySelector<HTMLElement>('span:last-child');
-      const span = document.createElement('span');
-      span.textContent = text;
-      box.append(span);
-      if (out) out.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: motion.calm() ? 'none' : 'translateY(-60%)' }],
-        { duration, easing: motion.EASE.in, fill: 'forwards' }).finished.then(() => out.remove(), () => {});
-      span.animate(final && !motion.calm()
-        ? [{ opacity: 0, transform: 'translateY(60%)' }, { opacity: 1, transform: 'translateY(-5%) scale(1.08)', offset: 0.6 }, { opacity: 1, transform: 'none' }]
-        : [{ opacity: 0, transform: motion.calm() ? 'none' : 'translateY(60%)' }, { opacity: 1, transform: 'none' }],
-        { duration, easing: motion.EASE.out, fill: 'backwards' });
-      if (final) span.classList.add('is-final');
-    };
-    if (!roll) {
-      setTimeout(() => { show(word, true, ROLL.land); setTimeout(done, ROLL.land); }, ROLL.lead);
-      return;
-    }
-    // Quick at first, slowing to a stop on the prompt.
-    const when = (i: number) => {
-      const x = i / ROLL.steps;
-      return ROLL.lead + ROLL.duration * (0.25 * x + 0.75 * x * x);
-    };
-    let last = '';
-    for (let i = 0; i <= ROLL.steps; i++) {
-      const final = i === ROLL.steps;
-      let text = word;
-      if (!final) do text = prompts[Math.floor(Math.random() * prompts.length)]; while (text === last || text === word);
-      last = text;
-      const step = final ? ROLL.land : Math.min(140, (when(i + 1) - when(i)) * 0.85);
-      setTimeout(() => show(text, final, step), when(i));
-    }
-    setTimeout(done, when(ROLL.steps) + ROLL.land);
+    motion.roll(box, t!.prompt, prompts, roll, ROLL, done);
   }
 
   function go() {

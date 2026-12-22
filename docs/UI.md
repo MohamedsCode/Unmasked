@@ -20,11 +20,11 @@ Shared parts come from [`src/ui/kit.ts`](../src/ui/kit.ts). Never hand-write the
 | Category tiles | `categoryPicker()` for the host, `categorySummary()` for everyone else |
 | Sliders | `slider()` and `showSlider()`; `snapSlider()` to catch on round numbers |
 | Start | `startControls()`, `startButton()`, `waitingFor()` |
-| Dropdowns | `selectField()`; pass `inline` to put the label beside it |
+| Dropdowns | `selectField()`; pass `inline` to put the label beside it. Give options a `group` to list them under headings (e.g. Sold's prompts) |
 | Text boxes | `textField()`: a labelled text input matching `selectField()` (e.g. Matchup's own prompt) |
 | Choices | `segmented()`: a row of options, the picked one in the accent (e.g. tournament sizes) |
 | Game settings | `settingsGrid()`: inline dropdowns in a grid, passed to `startControls()` in place of a slider |
-| Round timers | `countdown()` and `showCountdown()`: centered at the top of the game bar, shifting gradually to red over the last 30 seconds |
+| Round timers | `countdown()` and `showCountdown()`: centered at the top of the game bar, shifting gradually to red over the last 30 seconds (pass `redMs` for a short timer, e.g. Sold's bids redden over the last 5) |
 | Fitting other screens | `fitValue()`: the largest size of a CSS variable at which the page doesn't scroll |
 | Dialogs | a `<dialog class="dialog">` with an `h2`, text and a Close button |
 | Screen reader messages | a `<p class="sr-only" role="status">` |
@@ -54,7 +54,7 @@ Each game wires controls to its click handler through an `Act` function (Unmaske
 
 ## 5. Motion
 
-- Build animations in script from [`src/ui/motion.ts`](../src/ui/motion.ts): `enter()`, `exit()`, `stagger()`, `draw()`, `glide()` and `timeline()`, using its named easings (`EASE`) and durations (`DURATION`). Don't write easing curves or durations inline in a game.
+- Build animations in script from [`src/ui/motion.ts`](../src/ui/motion.ts): `enter()`, `exit()`, `stagger()`, `draw()`, `glide()`, `timeline()`, `roll()` (words cycling to a stop, e.g. a random prompt), `count()` (a number counting to a new value, e.g. a balance) and `fly()` (something moving onto its destination, e.g. a bought card into a team), using its named easings (`EASE`) and durations (`DURATION`). Don't write easing curves or durations inline in a game.
 - In CSS, use `var(--ease)`. Use 150ms for hover and state changes, and up to 220ms for things that appear.
 - Every animation has a reason: it shows where something came from, where it went, or what changed. Animate only opacity, transform and colors. No looping or decorative animation.
 - Timings tied to game rules come from the rule constants, never retyped numbers. For example, Lineup's intro steps live in `src/lineup/intro.ts` (tested against `INTRO_MS`), and its card flip reads `FLIP_ANIM_MS` through `--flip-ms`.

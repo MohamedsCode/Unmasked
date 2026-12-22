@@ -2,6 +2,8 @@
  * Matchup prompts: what every pick in a tournament is judged on. One is used
  * for the whole tournament. Add one by appending to the list.
  */
+import { cleanPrompt as clean, isCleanPrompt as isClean } from '../game/prompt';
+
 export const prompts: readonly string[] = [
   'Best written',
   'Most iconic',
@@ -17,23 +19,8 @@ export const prompts: readonly string[] = [
 /** The longest prompt a player can type. */
 export const PROMPT_MAX = 32;
 
-const DISALLOWED = /[^\p{L}\p{N} '’?!&,.-]/gu;
-const HAS_TEXT = /[\p{L}\p{N}]/u;
+/** Typed text as a clean Matchup prompt (see src/game/prompt.ts). */
+export const cleanPrompt = (raw: string) => clean(raw, PROMPT_MAX);
 
-/**
- * Turn typed or pasted text into a clean custom prompt (possibly empty):
- * letters and digits in any language, spaces and a little punctuation
- * (' ? ! & , . -), nothing else, at most PROMPT_MAX characters.
- */
-export function cleanPrompt(raw: string): string {
-  const text = raw
-    .normalize('NFKC')
-    .replace(/\s+/gu, ' ')
-    .replace(DISALLOWED, '')
-    .replace(/ {2,}/g, ' ')
-    .replace(/^[^\p{L}\p{N}]+/u, '');
-  return [...text].slice(0, PROMPT_MAX).join('');
-}
-
-/** True if the text is already a clean, non-empty prompt. */
-export const isCleanPrompt = (v: string) => HAS_TEXT.test(v) && cleanPrompt(v).trim() === v;
+/** True if the text is already a clean, non-empty Matchup prompt. */
+export const isCleanPrompt = (v: string) => isClean(v, PROMPT_MAX);

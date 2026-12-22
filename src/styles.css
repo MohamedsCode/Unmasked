@@ -38,6 +38,15 @@
 
 /* ---------- game accents: a game sets only these tokens (docs/UI.md) ---------- */
 
+/* Sold also has --coin, the gold of its Bingus Coins. */
+.sold {
+  --accent: #22c987;
+  --accent-hi: #58e8a8;
+  --accent-lo: #16b073;
+  --on-accent: #03170e;
+  --coin: #ffc547;
+}
+
 .matchup {
   --accent: #ffb800;
   --accent-hi: #ffd04d;

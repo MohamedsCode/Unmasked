@@ -29,6 +29,11 @@ const games = [
     description: 'Pick between two characters at a time until one is left. Best played with friends arguing over every pick.',
     action: 'Play',
   },
+  {
+    id: 'sold', players: '2–6 players',
+    description: 'Bid against your friends in secret and build the best team with 1,000 Bingus Coins.',
+    action: 'Play',
+  },
 ];
 
 const people = `<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">

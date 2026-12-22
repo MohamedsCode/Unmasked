@@ -11,6 +11,7 @@ export const LOCKED: Record<Game, boolean> = {
   lineup: true,
   bluff: true,
   matchup: true,
+  sold: true,
 };
 
 /** True for a game id that exists and is locked. */
