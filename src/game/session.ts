@@ -7,6 +7,7 @@ import { randomCode, randomId, type GuestMsg, type HostMsg } from './protocol';
 import * as R from './room';
 import type { Room } from './room';
 import { guestMessage, hostMessage, savedSession } from './validation';
+import { tracker, type Stage } from '../stats';
 
 /**
  * A session is one player's seat in one lobby. It is saved to sessionStorage
@@ -146,6 +147,8 @@ export class HostSession extends Session {
   private guestConn: DataConnection | null = null;
   private guestSeen = 0;
   private fresh: boolean;
+  /** Counts each round played with someone (src/stats.ts). */
+  private stats = tracker('unmasked');
 
   static create(name: string, ev: SessionEvents): HostSession {
     const code = randomCode();
@@ -207,6 +210,8 @@ export class HostSession extends Session {
   private commit(room: Room): void {
     this.s.room = room;
     this.syncRound(room);
+    const stage: Stage = room.phase === 'reveal' ? 'done' : room.phase === 'playing' ? 'playing' : 'idle';
+    this.stats.observe({ stage, round: room.round, players: 2, series: room.categoryIds, settings: { board: room.board.length } });
     this.net.send(this.guestConn, { t: 'state', room });
     this.changed();
   }
@@ -295,14 +300,6 @@ export class HostSession extends Session {
     const room = R.startPlaying(this.room);
     if (room === this.room) return;
     this.commit(room);
-    if (!room.guest?.connected) return;
-    void fetch('/api/games-played', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(`${room.host.id}:${room.round}`),
-      credentials: 'omit',
-      keepalive: true,
-    }).catch(() => {});
   }
 
   hint(action: R.HintAction): void {
@@ -337,6 +334,7 @@ export class HostSession extends Session {
   }
 
   protected teardown(): void {
+    this.stats.end(false);
     this.net.send(this.guestConn, { t: 'closed' });
     // Give the goodbye a moment to flush before tearing the peer down.
     setTimeout(() => this.net.destroy(), 300);

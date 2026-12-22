@@ -3,6 +3,7 @@ import { randomCode, randomId } from '../game/protocol';
 import { apply, create, expire, RuleError, view, type Room, type View } from './rules';
 import { accept, hostPeer, playerPeer, Referee, restore, snapshot, wire, type Move, type Packet, type Decision } from './protocol';
 import { Links } from '../net/rooms';
+import { tracker } from '../stats';
 
 const storage = 'trace:peer:v1';
 const seatId = (peer: string) => peer.replace(/^trace-seat-/, '');
@@ -17,6 +18,8 @@ export class Client {
   private me = '';
   private name = '';
   private room?: Room;
+  /** Counts each round (src/stats.ts); only the host reports. */
+  private stats = tracker('trace');
   private links?: Links<Packet>;
   private referee = new Referee();
   private picks: string[] = [];
@@ -114,6 +117,7 @@ export class Client {
   }
 
   private finish(message = '') {
+    this.stats.end(false);
     this.active = false;
     clearInterval(this.timer);
     const links = this.links;
@@ -130,6 +134,11 @@ export class Client {
   }
 
   private broadcast() {
+    const r = this.room!;
+    this.stats.observe({
+      stage: r.phase === 'result' ? 'done' : r.phase === 'lobby' ? 'idle' : 'playing',
+      round: r.round, players: r.players.length, series: r.series, settings: { board: r.size },
+    });
     const room = this.room!;
     const state: Packet = { type: 'state', room: snapshot(room, Date.now()) };
     for (const p of room.players.slice(1)) this.links?.send(playerPeer(p.id), state);

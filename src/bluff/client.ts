@@ -8,6 +8,7 @@ import { randomCode, randomId } from '../game/protocol';
 import { Links } from '../net/rooms';
 import { hostPeer, playerPeer, restore, roleFor, snapshot, wire, type Packet, type Role, type Snapshot } from './protocol';
 import * as R from './rules';
+import { tracker } from '../stats';
 
 const storage = 'bluff:peer:v1';
 const saved = z.object({ me: z.uuidv4(), room: z.unknown(), role: z.unknown().nullable() });
@@ -34,6 +35,8 @@ export class Client {
   private me = '';
   private name = '';
   private room?: R.Room;
+  /** Counts each round (src/stats.ts); only the host reports. */
+  private stats = tracker('bluff');
   private shown?: Snapshot;
   private role: Role | null = null;
   private links?: Links<Packet>;
@@ -133,6 +136,7 @@ export class Client {
   }
 
   private finish(message = '') {
+    this.stats.end(false);
     this.active = false;
     clearInterval(this.timer);
     const links = this.links;
@@ -149,6 +153,11 @@ export class Client {
   // ---------- host ----------
 
   private broadcast() {
+    const s = this.room!;
+    this.stats.observe({
+      stage: s.phase === 'results' ? 'done' : s.phase === 'lobby' ? 'idle' : 'playing',
+      round: s.round, players: R.playing(s).length, series: s.series, settings: { rounds: s.settings.rounds },
+    });
     const r = this.room!;
     const now = Date.now();
     const room = snapshot(r, now);

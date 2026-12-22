@@ -10,6 +10,7 @@ import { randomCode, randomId } from '../game/protocol';
 import { Links } from '../net/rooms';
 import { hostPeer, playerPeer, restore, snapshot, wire, type Packet, type Snapshot } from './protocol';
 import * as R from './rules';
+import { tracker } from '../stats';
 
 const storage = 'lineup:peer:v1';
 const saved = z.object({ me: z.uuidv4(), room: z.unknown(), order: z.array(z.string()), round: z.int() });
@@ -27,6 +28,8 @@ export class Client {
   private me = '';
   private name = '';
   private room?: R.Room;
+  /** Counts each round (src/stats.ts); only the host reports. */
+  private stats = tracker('lineup');
   /** What the UI last got (for guests, the host's latest snapshot). */
   private shown?: Snapshot;
   private links?: Links<Packet>;
@@ -122,6 +125,7 @@ export class Client {
   }
 
   private finish(message = '') {
+    this.stats.end(false);
     this.active = false;
     clearInterval(this.timer);
     const links = this.links;
@@ -136,6 +140,12 @@ export class Client {
   // ---------- host ----------
 
   private broadcast() {
+    const r = this.room!;
+    this.stats.observe({
+      stage: r.phase === 'reveal' ? 'done' : r.phase === 'lobby' ? 'idle' : 'playing',
+      round: r.round, players: r.players.filter((p) => p.playing).length, series: r.series,
+      settings: { prompt: R.prompt(r).word, cards: r.count },
+    });
     const now = Date.now();
     const room = snapshot(this.room!, now);
     for (const p of this.room!.players.slice(1)) this.links?.send(playerPeer(p.id), { type: 'state', room });

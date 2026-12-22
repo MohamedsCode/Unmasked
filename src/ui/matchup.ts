@@ -9,6 +9,7 @@ import './matchup.css';
 import { categories, getCategories, lookupCharacter } from '../categories';
 import { large } from '../matchup/images';
 import { cleanPrompt, PROMPT_MAX, prompts } from '../matchup/prompts';
+import { tracker } from '../stats';
 import { CUSTOM, loadGame, loadPrefs, RANDOM, saveGame, savePrefs, type Prefs } from '../matchup/storage';
 import { CHAMPION, GLIDE, HINT_PICKS, PICK, ROLL, ROUND_INTRO } from '../matchup/timing';
 import * as T from '../matchup/tournament';
@@ -48,6 +49,11 @@ export function matchup(root: HTMLElement): void {
   let busy = false;
   let bracketRound = 0;
 
+  /** Counts each tournament played here (src/stats.ts); one resumed after a reload was already counted. */
+  const stats = tracker('matchup');
+  const counted = () => stats.start({
+    players: 1, series: t!.series, settings: { size: t!.size, prompt: prompts.includes(t!.prompt) ? t!.prompt : 'custom' },
+  });
   const el = <E extends HTMLElement = HTMLElement>(s: string) => root.querySelector<E>(s);
   const say = (text: string) => { const s = el('#mu-say'); if (s) s.textContent = text; };
   const save = () => saveGame(t);
@@ -100,6 +106,7 @@ export function matchup(root: HTMLElement): void {
     if (!ready()) return;
     if (t && T.current(t) && !confirm('Start a new tournament? Your unfinished one will be lost.')) return;
     t = T.create(prefs.series, prefs.size, chosenPrompt(), Date.now());
+    counted();
     save();
     leaveSetup(() => play(true, prefs.prompt === RANDOM));
   }
@@ -352,7 +359,7 @@ export function matchup(root: HTMLElement): void {
     say(`${nameOf(side === 0 ? pos.left : pos.right)} wins.`);
     setTimeout(() => {
       const next = T.current(t!);
-      if (!next) return champion(true);
+      if (!next) { stats.end(true); return champion(true); }
       void motion.exit(win, { toward: 'none', scale: 0.96, duration: 90 }).then(() => {
         if (next.round !== pos.round) return roundIntro(next, () => show(next));
         show(next);
@@ -564,10 +571,12 @@ export function matchup(root: HTMLElement): void {
       case 'trail': return trail(value);
       case 'again':
         t = T.create(t!.series, t!.size, ready() ? chosenPrompt(t!.prompt) : randomPrompt(t!.prompt), Date.now());
+        counted();
         save();
         return leaveSetup(() => play(true, !ready() || prefs.prompt === RANDOM));
       case 'newPrompt':
         t = T.restart(t!, randomPrompt(t!.prompt));
+        counted();
         save();
         return leaveSetup(() => play(true, true));
       case 'settings': return setup();
