@@ -55,6 +55,24 @@ function card(game: (typeof games)[number]): string {
     : `<a class="game-card ${game.id}" href="?game=${game.id}">${body}</a>`;
 }
 
+/** Games per row on a wide screen; matches .game-list in games.css. */
+const PER_ROW = 3;
+
+/**
+ * Fills the rest of an incomplete last row, so the grid always ends square.
+ * `--span` is how many empty slots it covers on a wide screen.
+ */
+function comingSoon(count: number): string {
+  const empty = (PER_ROW - (count % PER_ROW)) % PER_ROW;
+  if (!empty) return '';
+  return `<div class="game-card is-soon" style="--span: ${empty}">
+    <div class="game-body">
+      <h2 class="game-logo">coming soon<span aria-hidden="true">.</span></h2>
+      <p class="game-pitch">More games are on the way.</p>
+    </div>
+  </div>`;
+}
+
 export function renderGames(root: HTMLElement): void {
   setBackdrop();
   root.innerHTML = `
@@ -62,6 +80,7 @@ export function renderGames(root: HTMLElement): void {
       <h1>Choose a game</h1>
       <div class="game-list">
         ${games.map((game) => card(game)).join('')}
+        ${comingSoon(games.length)}
       </div>
     </main>`;
 }

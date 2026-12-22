@@ -11,7 +11,7 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 48px 0;
+  padding: 32px 0;
 }
 .games h1 {
   margin: 0 0 28px;
@@ -23,7 +23,7 @@
 
 .game-list {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px;
 }
 
@@ -97,6 +97,18 @@
 .game-lock { display: inline-flex; color: var(--muted); }
 .game-lock .icon { width: 18px; height: 18px; }
 
+/* The panel that closes an incomplete last row (games.ts comingSoon). */
+.game-card.is-soon {
+  --ink: var(--muted);
+  grid-column: span var(--span, 1);
+  justify-content: center;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.game-card.is-soon .game-body { flex: 0; align-items: center; text-align: center; }
+.game-card.is-soon .game-logo { color: var(--muted); }
+.game-card.is-soon .game-pitch { color: var(--muted); }
+
 /* trace preview page */
 .games-back {
   align-self: flex-start;
@@ -113,9 +125,12 @@
   a.game-card:hover .game-cta span { transform: translateX(3px); }
 }
 
-@media (max-width: 1180px) {
+@media (max-width: 960px) {
   .games { width: min(860px, 100% - 48px); }
   .game-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Two to a row: it fills one slot, or the whole row after an even count. */
+  .game-card.is-soon { grid-column: auto; }
+  .game-list > :nth-child(odd):last-child.is-soon { grid-column: 1 / -1; }
 }
 
 @media (max-width: 700px) {
@@ -124,6 +139,7 @@
   .game-list { grid-template-columns: 1fr; gap: 16px; }
   .game-art { aspect-ratio: 420 / 130; }
   .game-body { padding: 18px 20px 16px; }
+  .game-card.is-soon { grid-column: auto; padding: 8px 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
