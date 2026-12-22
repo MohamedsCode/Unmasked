@@ -45,8 +45,14 @@ local out = { redis.call('HGETALL', KEYS[1]), redis.call('SCARD', KEYS[2]) }
 for i = 3, #KEYS do out[i] = redis.call('LRANGE', KEYS[i], 0, -1) end
 return out`;
 
+/** Upstash's own names, or the ones Vercel's Upstash integration sets. */
+const env = () => ({
+  url: process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL,
+  token: process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN,
+});
+
 async function redis(command) {
-  const { UPSTASH_REDIS_REST_URL: url, UPSTASH_REDIS_REST_TOKEN: token } = process.env;
+  const { url, token } = env();
   if (!url || !token) throw new Error('Redis is not configured');
   const response = await fetch(url, {
     method: 'POST',
@@ -69,7 +75,7 @@ function isAdmin(request) {
 /** Who's sending, for the hourly limit only: a keyed hash, different every day, never stored for long. */
 function visitor(request, now) {
   const ip = request.headers.get('x-real-ip') ?? request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? '';
-  return createHmac('sha256', process.env.UPSTASH_REDIS_REST_TOKEN ?? '').update(`${day(now)}|${ip}`).digest('hex').slice(0, 24);
+  return createHmac('sha256', env().token ?? '').update(`${day(now)}|${ip}`).digest('hex').slice(0, 24);
 }
 
 async function report(request) {
