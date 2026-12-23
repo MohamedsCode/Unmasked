@@ -10,16 +10,6 @@ const games = [
     action: 'Play',
   },
   {
-    id: 'trace', players: '2–5 players',
-    description: 'One player picks a secret character and drops clues like “similar to Gojo”. Everyone else races to guess who it is.',
-    action: 'Play',
-  },
-  {
-    id: 'lineup', players: '2–4 players',
-    description: 'Everyone puts the same cards in order by a word like “Aura”. Score a point for every card you place where the Judge did.',
-    action: 'Play',
-  },
-  {
     id: 'bluff', players: '3–6 players',
     description: 'Everyone gets the same character except one player. Take turns giving clues, then vote out the impostor.',
     action: 'Play',
@@ -30,8 +20,18 @@ const games = [
     action: 'Play',
   },
   {
+    id: 'lineup', players: '2–4 players',
+    description: 'Everyone puts the same cards in order by a word like “Aura”. Score a point for every card you place where the Judge did.',
+    action: 'Play',
+  },
+  {
     id: 'sold', players: '2–6 players',
     description: 'Bid against your friends in secret and build the best team with 1,000 coins.',
+    action: 'Play',
+  },
+  {
+    id: 'trace', players: '2–5 players',
+    description: 'One player picks a secret character and drops clues like “similar to Gojo”. Everyone else races to guess who it is.',
     action: 'Play',
   },
 ];
