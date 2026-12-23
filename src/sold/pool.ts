@@ -3,8 +3,8 @@
  * by the host until each one comes up.
  *
  * Slots are split as evenly as possible across the chosen series (extra slots
- * go to random series). Within a series, the 30 most popular characters are
- * a little more likely to come up (POPULAR_WEIGHT), without being guaranteed.
+ * go to random series). Within a series, the 25 most popular characters are
+ * 50% more likely to come up (POPULAR_WEIGHT), without being guaranteed.
  * Players never see the weighting.
  */
 import { getCategories } from '../categories/catalog.js';
@@ -13,12 +13,13 @@ import { characterKey } from '../categories/catalog.js';
 import type { Category } from '../categories/types.js';
 import { allocate, type Rng } from '../game/board.js';
 
-export const POPULAR_WEIGHT = 1.2;
+export const POPULAR_COUNT = 25;
+export const POPULAR_WEIGHT = 1.5;
 export const NORMAL_WEIGHT = 1;
 
 /** Each character in a series with its chance weight. */
 export function weights(cat: Category): { key: string; weight: number }[] {
-  const top = new Set(popular(cat));
+  const top = new Set(popular(cat, POPULAR_COUNT));
   return cat.characters.map((c) => {
     const key = characterKey(cat, c);
     return { key, weight: top.has(key) ? POPULAR_WEIGHT : NORMAL_WEIGHT };

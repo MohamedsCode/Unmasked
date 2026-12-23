@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { categories, getCategories } from '../categories/catalog';
 import { popular } from '../categories/popular';
-import { draw, POPULAR_WEIGHT, weightedDraw, weights } from './pool';
+import { draw, POPULAR_COUNT, POPULAR_WEIGHT, weightedDraw, weights } from './pool';
 import { PROMPTS } from './prompts';
 import { snapshot, restore, wire } from './protocol';
 import * as R from './rules';
@@ -83,20 +83,21 @@ describe('the pool', () => {
     expect(per).toEqual([5, 5, 6]);
   });
 
-  it('gives the 30 most popular in a series a 1.2 weight', () => {
+  it('gives the 25 most popular in a series a 1.5 weight', () => {
     const cat = getCategories(['jjk'])[0];
     const w = weights(cat);
-    const top = new Set(popular(cat));
-    expect(top.size).toBe(30);
+    const top = new Set(popular(cat, POPULAR_COUNT));
+    expect(POPULAR_WEIGHT).toBe(1.5);
+    expect(top.size).toBe(25);
     for (const x of w) expect(x.weight).toBe(top.has(x.key) ? POPULAR_WEIGHT : 1);
   });
 
-  it('weights draws (popular ones come up about 20% more often)', () => {
-    const items = [{ key: 'pop', weight: 1.2 }, { key: 'other', weight: 1 }];
+  it('weights draws (popular ones come up about 50% more often)', () => {
+    const items = [{ key: 'pop', weight: 1.5 }, { key: 'other', weight: 1 }];
     const rng = seeded(9);
     let pop = 0;
     for (let i = 0; i < 20_000; i++) if (weightedDraw(items, 1, rng)[0] === 'pop') pop++;
-    expect(pop / 20_000).toBeCloseTo(1.2 / 2.2, 1);
+    expect(pop / 20_000).toBeCloseTo(1.5 / 2.5, 1);
   });
 
   it('can leave out characters already shown', () => {

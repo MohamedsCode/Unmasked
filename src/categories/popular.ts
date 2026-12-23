@@ -2,8 +2,8 @@
  * The 30 most popular characters in each series. Most series' lists are
  * already in popularity order, so their first 30 are used. Overwatch and
  * Deadlock list every hero alphabetically, so they have a hand-picked top 30
- * (the most recognisable heroes). Bluff deals only these; Sold gives them a
- * slightly higher chance to come up, and Matchup gives the top 20 a 30% better
+ * (the most recognisable heroes). Bluff deals only these; Sold gives the top 25
+ * a 50% better chance to come up, and Matchup gives the top 20 a 30% better
  * chance.
  */
 import { characterKey } from './catalog.js';
