@@ -1,5 +1,5 @@
 ﻿import './games.css';
-import { isLocked, unlocksAt } from '../games';
+import { isLocked } from '../games';
 import { setBackdrop } from './backdrop';
 import { icons } from './icons';
 
@@ -88,11 +88,6 @@ export function renderGames(root: HTMLElement): void {
         ${comingSoon(games.length)}
       </div>
     </main>`;
-  // A game unlocking while the hub is open shows up without a reload.
-  const next = Math.min(...games.map((g) => unlocksAt(g.id) ?? Infinity).filter((t) => t > Date.now()));
-  if (next - Date.now() < 2 ** 31 - 1) {
-    setTimeout(() => { if (root.querySelector('.games')) renderGames(root); }, next - Date.now() + 250);
-  }
   // The dot takes the colour of the last game pointed at (or focused). It isn't saved anywhere.
   const dot = root.querySelector<HTMLElement>('.games-dot')!;
   const tint = (e: Event) => {

@@ -1,22 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { isLocked, LOCKED, unlocksAt } from './games';
+import { isLocked, LOCKED } from './games';
 
 describe('game locks', () => {
-  const opens = Date.parse('2026-12-24T13:00:00Z');
-
-  it('opens the timed games on Thursday 24 December at 5 PM Abu Dhabi time', () => {
-    for (const g of ['trace', 'lineup', 'bluff', 'matchup', 'sold']) {
-      expect(unlocksAt(g)).toBe(opens);
-      expect(isLocked(g, opens - 1)).toBe(true);
-      expect(isLocked(g, opens)).toBe(false);
-    }
+  it('locks only the games set to true', () => {
+    for (const [game, locked] of Object.entries(LOCKED)) expect(isLocked(game)).toBe(locked);
   });
 
-  it('keeps Unmasked open and ignores unknown games', () => {
-    expect(LOCKED.unmasked).toBe(false);
-    expect(isLocked('unmasked', 0)).toBe(false);
+  it('ignores unknown games', () => {
     expect(isLocked('poker')).toBe(false);
     expect(isLocked(null)).toBe(false);
-    expect(unlocksAt('unmasked')).toBeNull();
   });
 });
