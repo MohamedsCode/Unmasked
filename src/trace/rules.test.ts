@@ -128,6 +128,16 @@ describe('Trace', () => {
     expect(accept(host, r.giver, first)).toBe(false);
   });
 
+  it('gives each view its own copy of the clues, so the host sees a new clue as a change', () => {
+    const { r, tokens, send, clue, start } = setup(2);
+    start();
+    const before = view(r, tokens[0], 0);
+    send(1, 'guess', r.board.find(k => k !== r.answer));
+    send(0, 'clue', clue());
+    expect(before.clues).toHaveLength(1);
+    expect(view(r, tokens[0], 0).clues).toHaveLength(2);
+  });
+
   it('sends only public decisions from a guest referee to the host', () => {
     const {r,send,clue} = setup(5);
     send(0,'giver',r.players[1].id);

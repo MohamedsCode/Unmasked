@@ -67,11 +67,16 @@ function clueRow(c: View['clues'][number], index: number) {
 export function historyRows(v: View) {
   return v.clues.map(clueRow).reverse().join('');
 }
-export function info(v: View) {
+/** The newest clue, big, in its own panel so nobody misses it. Empty before the first clue. */
+export function latest(v: View) {
   const last = v.clues.at(-1);
+  if (!last) return '';
+  return `<div class="tr-kicker"><span>Latest clue</span><span>Clue ${v.clues.length}</span></div>
+    <div class="tr-latest-card">${portrait(last.key)}<div><small>${last.direction}</small><strong>${nameOf(last.key)}</strong></div></div>`;
+}
+export function info(v: View) {
   const label = giver(v) ? 'You give the clues' : names(v,v.giver) + (v.players.find(p => p.id === v.giver)?.away ? ' is reconnecting' : ' gives the clues');
   return `<div class="tr-kicker">${label} ${v.clues.length ? '<button class="link" data-do="history">Clues (' + v.clues.length + ')</button>' : ''}</div>
-    ${last ? clueRow(last,v.clues.length-1) : ''}
     ${giver(v) && v.answer ? `<div class="tr-clue tr-secret">${portrait(v.answer)}<div><small>Your secret</small><strong>${nameOf(v.answer)}</strong></div></div>` : ''}
     <div class="tr-roster">${roster(v)}</div>`;
 }

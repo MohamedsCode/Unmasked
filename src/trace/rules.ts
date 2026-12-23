@@ -154,9 +154,10 @@ export function resolveGuess(r: Room, id: string, revealed: string, miss = '') {
 export function view(r: Room, token: string, now: number) {
   const me = r.players.find(p => p.token === token)!;
   const { code, phase, giver, series, size, board, clues, winner, round } = r;
-  return { code, phase, giver, series, size, board, clues, winner, round, me: me.id,
+  // Copies, not the room's own arrays: the host's UI compares each view with the last one.
+  return { code, phase, giver, series: [...series], size, board: [...board], clues: [...clues], winner, round, me: me.id,
     answer: phase === 'result' || giver === me.id ? r.answer : '',
-    misses: me.misses,
+    misses: [...me.misses],
     players: r.players.map(p => ({ id: p.id, name: p.name, score: p.score,
       away: now - p.seen >= 10000, missed: clues.length > 0 && p.misses.length === clues.length })),
   };

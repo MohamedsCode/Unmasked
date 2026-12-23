@@ -7,7 +7,7 @@ import { setBackdrop } from './backdrop';
 import { fillGrid } from './grid';
 import { renderHome } from './home';
 import * as kit from './kit';
-import { act, giver, historyRows, host, info, lobby, missed, nameOf, portrait, result, roster, turn } from './tracePanels';
+import { act, giver, historyRows, host, info, latest, lobby, missed, nameOf, portrait, result, roster, turn } from './tracePanels';
 import { esc } from './util';
 
 type Direction = Command['direction'];
@@ -95,7 +95,8 @@ export function trace(root: HTMLElement) {
           (layout === 'board' ? '<button class="btn btn-sm btn-ghost" data-do="room">Room</button>' : '') + kit.barLeave(act))}
         <div class="tr-error" role="alert"></div>
         <div id="trace-content">${layout === 'board' ? `<div class="tr-play">
-          <aside class="panel"><div id="info" aria-live="polite"></div><div id="actions"></div></aside>
+          <div class="tr-side"><section class="panel tr-latest" id="latest" aria-live="polite" aria-label="Latest clue" hidden></section>
+          <aside class="panel"><div id="info"></div><div id="actions"></div></aside></div>
           <section><div id="tools"></div><div class="grid" role="group" aria-label="Characters"></div></section>
         </div>` : ''}</div>
         <dialog class="dialog"></dialog>
@@ -130,7 +131,15 @@ export function trace(root: HTMLElement) {
     if (sameClue && !changedLayout) {
       el('.tr-roster').innerHTML = roster(v);
       if (!stepChanged) return;
-    } else el('#info').innerHTML = info(v);
+    } else {
+      el('#info').innerHTML = info(v);
+      const card = el('#latest'), next = latest(v);
+      // Only a new clue replaces (and re-animates) the card.
+      if (card.dataset.markup !== next) {
+        card.innerHTML = card.dataset.markup = next;
+        card.hidden = !next;
+      }
+    }
     const dialog = el<HTMLDialogElement>('dialog');
     if (dialog.open && dialog.querySelector('.tr-history')) el('.tr-history').innerHTML = historyRows(v);
     board();
