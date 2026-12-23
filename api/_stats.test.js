@@ -6,7 +6,7 @@ import { SETTINGS as BLUFF } from '../src/bluff/rules';
 import { MAX_CARDS, MIN_CARDS } from '../src/lineup/rules';
 import { PROMPTS as SOLD } from '../src/sold/prompts';
 import { BID_TIMES, MAX_PLAYERS as SOLD_MAX, MIN_PLAYERS as SOLD_MIN } from '../src/sold/rules';
-import { country, day, GAMES, LINEUP_WORDS, MATCHUP_PROMPTS, parseReport, readRecord, record, SERIES, SOLD_PROMPTS, summarize } from './_stats.js';
+import { country, day, GAMES, LINEUP_WORDS, MATCHUP_PROMPTS, parseReport, readRecord, record, SERIES, SOLD_PROMPTS } from './_stats.js';
 import handler from './stats.js';
 
 const good = {
@@ -88,14 +88,6 @@ describe('records', () => {
     expect(day(Date.UTC(2026, 11, 22, 23, 59))).toBe('2026-12-22');
   });
 
-  it('summarize', () => {
-    const r = readRecord(record(parseReport(good), 0, 'EG'));
-    const s = summarize([{ date: '2026-12-22', games: [r, { ...r, finished: false }] }, { date: '2026-12-21', games: [] }]);
-    expect(s.days).toEqual([{ date: '2026-12-22', played: 2, matchup: 2 }, { date: '2026-12-21', played: 0 }]);
-    expect(s.games.matchup).toMatchObject({ played: 2, finished: 1, averageMinutes: 4.1 });
-    expect(s.series).toEqual({ csm: 2, jjk: 2 });
-    expect(s.settings.matchup).toEqual({ 'size: 32': 2, 'prompt: Most aura': 2 });
-  });
 });
 
 describe('the endpoint', () => {
@@ -148,12 +140,17 @@ describe('the endpoint', () => {
   it('shows totals only with the password', async () => {
     const get = (auth) => handler.fetch(new Request('https://site.test/api/stats?days=7', { headers: auth ? { authorization: auth } : {} }));
     expect((await get()).status).toBe(401);
+    expect((await get()).headers.get('www-authenticate')).toMatch(/Basic/);
+    const quiet = await handler.fetch(new Request('https://site.test/api/stats', { headers: { 'x-stats-page': '1' } }));
+    expect(quiet.status).toBe(401);
+    expect(quiet.headers.get('www-authenticate')).toBeNull();
     expect((await get('Basic ' + btoa('admin:wrong'))).status).toBe(401);
     expect(calls).toEqual([]);
     const res = await get('Basic ' + btoa('admin:correct horse'));
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body).toMatchObject({ allTime: { matchup: 3 }, unmaskedBeforeThis: 7, lastDays: 7 });
+    expect(body).toMatchObject({ allTime: { matchup: 3 }, unmaskedBeforeThis: 7, days: 7 });
+    expect(body.games[0]).toMatchObject({ game: 'matchup', country: 'EG', finished: true });
     expect(calls[0][2]).toBe('9');
   });
 });

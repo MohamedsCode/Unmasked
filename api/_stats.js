@@ -98,30 +98,3 @@ export function readRecord(text) {
     return null;
   }
 }
-
-/** Totals for the admin view: per day, per game, and what was picked. */
-export function summarize(days) {
-  const out = { days: [], games: {}, series: {}, countries: {}, devices: {}, settings: {} };
-  const bump = (o, k, by = 1) => (o[k] = (o[k] ?? 0) + by);
-  for (const { date, games } of days) {
-    const perGame = {};
-    for (const g of games) {
-      bump(perGame, g.game);
-      const total = (out.games[g.game] ??= { played: 0, finished: 0, seconds: 0, players: {} });
-      total.played++;
-      if (g.finished) total.finished++;
-      total.seconds += g.seconds;
-      bump(total.players, g.players);
-      for (const s of g.series) bump(out.series, s);
-      bump(out.countries, g.country);
-      bump(out.devices, g.device);
-      for (const [k, v] of Object.entries(g.settings)) bump((out.settings[g.game] ??= {}), `${k}: ${v}`);
-    }
-    out.days.push({ date, played: games.length, ...perGame });
-  }
-  for (const g of Object.values(out.games)) {
-    g.averageMinutes = g.played ? Math.round((g.seconds / g.played / 60) * 10) / 10 : 0;
-    delete g.seconds;
-  }
-  return out;
-}

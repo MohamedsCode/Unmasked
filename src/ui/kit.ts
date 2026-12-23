@@ -237,9 +237,12 @@ export const segmented = (name: string, label: string, options: (Option & { disa
 export const selectField = (id: string, label: string, options: Option[], enabled: boolean, inline = false) =>
   `<label class="select-field${inline ? ' is-inline' : ''}">${label}<select class="field" id="${id}" ${enabled ? '' : 'disabled'}>${optionList(options)}</select></label>`;
 
-/** A labelled text box, styled like selectField(). `attrs` adds maxlength, placeholder and so on. */
-export const textField = (id: string, label: string, value: string, attrs = '') =>
-  `<label class="select-field">${label}<input class="field" id="${id}" type="text" value="${esc(value)}" spellcheck="false" ${attrs} /></label>`;
+/**
+ * A labelled text box, styled like selectField(). `attrs` adds maxlength, placeholder and so on;
+ * `type` is e.g. 'search' or 'password'.
+ */
+export const textField = (id: string, label: string, value: string, attrs = '', type = 'text') =>
+  `<label class="select-field">${label}<input class="field" id="${id}" type="${type}" value="${esc(value)}" spellcheck="false" ${attrs} /></label>`;
 
 /** The primary start button. `attrs` wires it up, e.g. act('start'). */
 export const startButton = (attrs: string, enabled: boolean, label = 'Start game') =>

@@ -1,0 +1,539 @@
+/* The stats page (/?stats). Shared parts come from the kit (src/styles.css). */
+
+.stats {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding-bottom: 48px;
+}
+
+.st-signin {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+}
+
+.st-signin-card {
+  display: grid;
+  gap: 14px;
+  width: min(420px, 100%);
+  padding: 24px;
+}
+
+.st-signin-card .hint,
+.st-signin-card .warn {
+  margin: 0;
+}
+
+.st-signin-card .warn:empty {
+  display: none;
+}
+
+.st-signin-card .link {
+  justify-self: center;
+}
+
+/* ---------- header ---------- */
+
+.st-top {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 4px 16px;
+  padding: 28px 0 18px;
+}
+
+.st-back {
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin-bottom: 8px;
+}
+
+.st-title {
+  margin: 0;
+  font-size: clamp(30px, 4.6vw, 40px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+
+.st-dot {
+  color: var(--accent);
+}
+
+.st-alltime {
+  grid-column: 1;
+  margin: 0;
+}
+
+.st-actions {
+  grid-column: 2;
+  grid-row: 2 / 4;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.st-actions .hint {
+  margin: 0 6px 0 0;
+}
+
+/* ---------- filters: one row above everything ---------- */
+
+.st-filters {
+  display: grid;
+  grid-template-columns: auto repeat(4, minmax(130px, 1fr)) minmax(200px, 1.4fr);
+  align-items: end;
+  gap: 12px 14px;
+  padding: 16px;
+}
+
+.st-range {
+  display: grid;
+  gap: 8px;
+}
+
+.st-range .label {
+  margin: 0;
+}
+
+/* ---------- totals ---------- */
+
+.st-kpis {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+  margin: 18px 0;
+}
+
+.st-kpi {
+  display: grid;
+  gap: 4px;
+  padding: 16px 18px;
+}
+
+.st-kpi .label,
+.st-kpi .hint {
+  margin: 0;
+}
+
+.st-kpi-n {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- cards ---------- */
+
+.st-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.st-card {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-width: 0;
+  padding: 18px;
+}
+
+.st-wide {
+  grid-column: 1 / -1;
+}
+
+.st-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.st-card-head h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.st-card-head .hint {
+  margin: 0;
+  font-size: 13px;
+}
+
+.st-empty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.st-big {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+/* A game's colour, as a small dot beside its name (identity is the name; the colour is a hint). */
+.st-gdot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+  vertical-align: 0.05em;
+}
+
+.st-gdot.unmasked,
+.st-gdot.trace,
+.st-gdot.lineup,
+.st-gdot.bluff,
+.st-gdot.matchup,
+.st-gdot.sold {
+  background: var(--accent);
+}
+
+/* ---------- column charts ---------- */
+
+.st-chart {
+  position: relative;
+  display: grid;
+  gap: 6px;
+}
+
+.st-plot {
+  position: relative;
+  height: 180px;
+  margin-left: 34px;
+}
+
+.st-grid-lines {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.st-grid-lines span {
+  position: relative;
+  border-top: 1px solid var(--line);
+}
+
+.st-grid-lines span::before {
+  content: attr(data-v);
+  position: absolute;
+  right: calc(100% + 8px);
+  top: -8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.st-cols {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+}
+
+/* The whole column is the hover target, bigger than the bar. */
+.st-col {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px 4px 0 0;
+  background: none;
+  cursor: default;
+}
+
+.st-col span {
+  width: 100%;
+  height: var(--h);
+  min-height: 0;
+  border-radius: 4px 4px 0 0;
+  background: color-mix(in srgb, var(--accent) 80%, transparent);
+  transition: background 150ms var(--ease);
+}
+
+.st-col.is-on {
+  background: color-mix(in srgb, var(--fg) 6%, transparent);
+}
+
+.st-col.is-on span {
+  background: var(--accent-hi);
+}
+
+.st-col:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.st-x {
+  display: flex;
+  gap: 2px;
+  margin-left: 34px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.st-x span {
+  flex: 1;
+  min-width: 0;
+  overflow: visible;
+  white-space: nowrap;
+}
+
+/* The last date sits flush right, so it never runs past the chart. */
+.st-x span:last-child {
+  direction: rtl;
+}
+
+.st-tip {
+  position: absolute;
+  top: -8px;
+  z-index: 2;
+  min-width: 140px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+  box-shadow: var(--shadow-md);
+  font-size: 13px;
+  pointer-events: none;
+  translate: 0 -100%;
+}
+
+.st-tip b {
+  margin-right: 6px;
+}
+
+.st-tip ul {
+  display: grid;
+  gap: 2px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--fg-2);
+}
+
+/* ---------- named bars ---------- */
+
+.st-bars {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.st-bars li {
+  display: grid;
+  grid-template-columns: minmax(90px, 0.9fr) minmax(0, 1.6fr) auto;
+  align-items: center;
+  gap: 2px 12px;
+}
+
+.st-bar-name {
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.st-bar {
+  height: 10px;
+  border-radius: 99px;
+  background: var(--control-2);
+}
+
+.st-bar > span {
+  display: block;
+  width: var(--w);
+  height: 100%;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--fg) 55%, transparent);
+}
+
+.st-bar.unmasked > span,
+.st-bar.trace > span,
+.st-bar.lineup > span,
+.st-bar.bluff > span,
+.st-bar.matchup > span,
+.st-bar.sold > span {
+  background: var(--accent);
+}
+
+.st-bar-n {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.st-bar-sub {
+  grid-column: 2 / -1;
+  margin: 0;
+  font-size: 12px;
+}
+
+.st-settings {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 18px 28px;
+}
+
+.st-setting {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+
+.st-sub-head {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.st-setting-game {
+  margin: 0;
+  font-weight: 700;
+}
+
+.st-setting .label {
+  margin: 4px 0 0;
+}
+
+/* ---------- tables ---------- */
+
+.st-table-wrap {
+  overflow-x: auto;
+}
+
+.st-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.st-table th,
+.st-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.st-table th {
+  color: var(--fg-2);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.st-table td {
+  color: var(--fg);
+}
+
+.st-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.st-table tbody tr:hover {
+  background: color-mix(in srgb, var(--fg) 4%, transparent);
+}
+
+.st-when {
+  color: var(--fg-2);
+}
+
+.st-sort {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.st-sort:hover {
+  color: var(--fg);
+}
+
+.st-sort:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.st-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+/* ---------- smaller screens ---------- */
+
+@media (max-width: 1100px) {
+  .st-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .st-range {
+    grid-column: 1 / -1;
+  }
+
+  .st-kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .st-top {
+    grid-template-columns: 1fr;
+  }
+
+  .st-actions {
+    grid-column: 1;
+    grid-row: auto;
+    flex-wrap: wrap;
+  }
+
+  .st-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .st-filters > :last-child {
+    grid-column: 1 / -1;
+  }
+
+  .st-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .st-kpi-n {
+    font-size: 26px;
+  }
+
+  .st-kpi:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .st-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .st-plot,
+  .st-x {
+    margin-left: 28px;
+  }
+}

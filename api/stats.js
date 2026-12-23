@@ -16,12 +16,12 @@
  * every day and expires within the hour.
  */
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
-import { country, day, MAX_BODY, parseReport, readRecord, record, summarize } from './_stats.js';
+import { country, day, MAX_BODY, parseReport, readRecord, record } from './_stats.js';
 
 const PER_HOUR = 30;
 const PER_DAY = 1000;
 const KEEP_DAYS = 730;
-const ADMIN_DAYS = { default: 30, max: 60 };
+const ADMIN_DAYS = { default: 30, max: 91 };
 /** The old Unmasked-only counter, kept so its total isn't lost. */
 const LEGACY = 'unmasked:started-rounds';
 const noStore = { 'Cache-Control': 'no-store' };
@@ -106,8 +106,10 @@ async function report(request) {
 
 async function totals(request) {
   if (!isAdmin(request)) {
+    // The stats page signs in with its own form, so it asks not to trigger the browser's login box.
+    const page = request.headers.get('x-stats-page') === '1';
     return new Response('Admin sign-in required', {
-      status: 401, headers: { ...noStore, 'WWW-Authenticate': 'Basic realm="Game stats", charset="UTF-8"' },
+      status: 401, headers: page ? noStore : { ...noStore, 'WWW-Authenticate': 'Basic realm="Game stats", charset="UTF-8"' },
     });
   }
   const asked = Number(new URL(request.url).searchParams.get('days'));
@@ -118,8 +120,9 @@ async function totals(request) {
     const [total, legacy, ...lists] = await redis(['EVAL', READ, String(count + 2), 'stats:total', LEGACY, ...dates.map((d) => `stats:day:${d}`)]);
     const allTime = {};
     for (let i = 0; i < total.length; i += 2) allTime[total[i]] = Number(total[i + 1]);
-    const days = dates.map((date, i) => ({ date, games: (lists[i] ?? []).map(readRecord).filter(Boolean) }));
-    return Response.json({ allTime, unmaskedBeforeThis: legacy, lastDays: count, ...summarize(days) }, { headers: noStore });
+    // Every game in the range, newest day first; the stats page (/?stats) filters and totals them.
+    const games = lists.flatMap((list) => (list ?? []).map(readRecord).filter(Boolean));
+    return Response.json({ allTime, unmaskedBeforeThis: legacy, days: count, games }, { headers: noStore });
   } catch {
     return new Response('Stats unavailable', { status: 503, headers: noStore });
   }

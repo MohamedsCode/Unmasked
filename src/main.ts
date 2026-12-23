@@ -43,7 +43,10 @@ function showHome(error = ''): void {
 }
 
 const query = new URLSearchParams(location.search);
-if (isLocked(query.get('game'))) {
+if (query.has('stats')) {
+  // The game stats page, behind the admin password (src/ui/stats.ts).
+  void import('./ui/stats').then(({ stats }) => stats(root));
+} else if (isLocked(query.get('game'))) {
   // A locked game (see src/games.ts) can't be opened, even from an invite link.
   history.replaceState(null, '', location.pathname);
   renderGames(root);
