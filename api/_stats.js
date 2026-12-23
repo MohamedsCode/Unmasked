@@ -8,7 +8,7 @@
  * step with the games; `npm test` (api/_stats.test.js) fails if they drift.
  */
 
-export const SERIES = ['aot', 'baki', 'bleach', 'csm', 'deadlock', 'demon-slayer', 'frieren', 'hxh', 'jjk', 'marvel', 'naruto', 'one-piece', 'overwatch'];
+export const SERIES = ['aot', 'baki', 'bleach', 'csm', 'deadlock', 'demon-slayer', 'frieren', 'hxh', 'jjk', 'kengan-ashura', 'marvel', 'naruto', 'one-piece', 'overwatch'];
 
 export const LINEUP_WORDS = ['Strength', 'GOAT', 'Bum', 'Aura', 'Glaze', 'Smell', 'Ego', 'Hygiene', 'Fraud', 'Prison', 'Intelligence', 'Racism', 'Fatphobia', 'Sexism'];
 
