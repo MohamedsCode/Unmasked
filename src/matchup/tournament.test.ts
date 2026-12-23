@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { getCategories } from '../categories/catalog';
 import { cleanPrompt, isCleanPrompt, PROMPT_MAX, prompts } from './prompts';
-import { champion, create, current, matchesOf, pick, playable, restart, road, roundName, rounds, standings, undo, SIZES, type Tournament } from './tournament';
+import { POPULAR_COUNT, POPULAR_WEIGHT, weights, champion, create, current, matchesOf, pick, playable, restart, road, roundName, rounds, standings, undo, SIZES, type Tournament } from './tournament';
 
 const playAll = (t: Tournament, side: (i: number) => 0 | 1 = () => 0) => {
   let i = 0;
@@ -26,6 +27,18 @@ describe('Matchup', () => {
   it('spreads characters evenly across the series', () => {
     const t = create(['jjk', 'naruto', 'bleach', 'aot'], 32, 'Strongest', 0);
     for (const s of ['jjk', 'naruto', 'bleach', 'aot']) expect(t.entrants.filter((k) => k.startsWith(s + ':'))).toHaveLength(8);
+  });
+
+  it('makes each series\' top 20 30% likelier to be drawn', () => {
+    const cat = getCategories(['naruto'])[0];
+    const w = weights(cat);
+    const top = new Set(cat.characters.slice(0, POPULAR_COUNT).map((c) => 'naruto:' + c.id));
+    for (const x of w) expect(x.weight).toBe(top.has(x.key) ? POPULAR_WEIGHT : 1);
+    expect(POPULAR_WEIGHT).toBe(1.3);
+    let hits = 0;
+    for (let i = 0; i < 300; i++) hits += create(['naruto'], 8, 'Strongest', 0).entrants.filter((k) => top.has(k)).length;
+    const even = (300 * 8 * POPULAR_COUNT) / cat.characters.length;
+    expect(hits).toBeGreaterThan(even);
   });
 
   it('only offers sizes the series can fill', () => {

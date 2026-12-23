@@ -3,7 +3,8 @@
  * already in popularity order, so their first 30 are used. Overwatch and
  * Deadlock list every hero alphabetically, so they have a hand-picked top 30
  * (the most recognisable heroes). Bluff deals only these; Sold gives them a
- * slightly higher chance to come up.
+ * slightly higher chance to come up, and Matchup gives the top 20 a 30% better
+ * chance.
  */
 import { characterKey } from './catalog.js';
 import type { Category } from './types.js';
@@ -24,9 +25,9 @@ const PICKED: Record<string, string[]> = {
   ],
 };
 
-/** A series' 30 most popular characters, as character keys. */
-export function popular(cat: Category): string[] {
-  const ids = PICKED[cat.id] ?? cat.characters.slice(0, POOL_SIZE).map((c) => c.id);
+/** A series' most popular characters (30 unless asked for fewer), as character keys, most popular first. */
+export function popular(cat: Category, count = POOL_SIZE): string[] {
+  const ids = (PICKED[cat.id] ?? cat.characters.slice(0, POOL_SIZE).map((c) => c.id)).slice(0, count);
   return ids.map((id) => characterKey(cat, cat.characters.find((c) => c.id === id)!));
 }
 

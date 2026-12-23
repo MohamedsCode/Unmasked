@@ -7,7 +7,11 @@
  * refresh or an undo across rounds always rebuilds the exact same bracket.
  */
 import { getCategories } from '../categories/catalog.js';
-import { buildBoard, type Rng } from '../game/board.js';
+import { characterKey } from '../categories/catalog.js';
+import { popular } from '../categories/popular.js';
+import type { Category } from '../categories/types.js';
+import { allocate, type Rng } from '../game/board.js';
+import { weightedDraw } from '../sold/pool.js';
 
 export const SIZES = [8, 16, 32, 64] as const;
 export type Size = (typeof SIZES)[number];
@@ -39,10 +43,25 @@ export const playable = (series: readonly string[]) => SIZES.filter((n) => n <= 
 export const roundsOf = (size: number) => Math.log2(size);
 export const matchesOf = (size: number) => size - 1;
 
-/** A new tournament: characters spread evenly over the series, then shuffled into a bracket. */
+/** How many of each series' most popular characters get a better chance to be drawn, and how much better. */
+export const POPULAR_COUNT = 20;
+export const POPULAR_WEIGHT = 1.3;
+
+/** Each character in a series with its chance weight: the top 20 are 30% likelier. */
+export function weights(cat: Category): { key: string; weight: number }[] {
+  const top = new Set(popular(cat, POPULAR_COUNT));
+  return cat.characters.map((c) => {
+    const key = characterKey(cat, c);
+    return { key, weight: top.has(key) ? POPULAR_WEIGHT : 1 };
+  });
+}
+
+/** A new tournament: characters spread evenly over the series (favouring the popular ones), then shuffled into a bracket. */
 export function create(series: string[], size: Size, prompt: string, now: number, rng: Rng = Math.random): Tournament {
   if (size > poolSize(series)) throw new Error('Not enough characters for that size.');
-  const entrants = shuffle(buildBoard(getCategories(series), size, rng), rng);
+  const cats = getCategories(series);
+  const counts = allocate(cats.map((c) => c.characters.length), size);
+  const entrants = shuffle(cats.flatMap((c, i) => weightedDraw(weights(c), counts[i], rng)), rng);
   return { size, series: [...series], prompt, entrants, picks: [], startedAt: now };
 }
 
