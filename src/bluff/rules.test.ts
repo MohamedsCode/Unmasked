@@ -3,8 +3,8 @@ import { categories } from '../categories/catalog';
 import { lookupCharacter } from '../categories';
 import { POOL_SIZE, poolFor, poolOf } from './pool';
 import {
-  ACK_MAX_MS, advance, AWAY_MS, create, endTalk, endTurn, GUESS_MS, guess, INTRO_MS, join, leave, neededToVote, orderMs,
-  POINTS, REVEAL_MS, setReady, speaker, start, tallyMs, TIEBREAK_MS, totalTurns, vote, acknowledge, type Room,
+  ACK_MAX_MS, advance, AWAY_MS, callVote, CHAT_MAX, create, endTurn, say, GUESS_MS, guess, INTRO_MS, join, leave, neededToVote, orderMs,
+  POINTS, REVEAL_MS, setReady, speaker, start, tallyMs, TIEBREAK_MS, vote, acknowledge, type Room,
 } from './rules';
 
 const ids = ['a', 'b', 'c', 'd', 'e', 'f'];
@@ -25,8 +25,9 @@ function toVote(r: Room) {
   tick(now + REVEAL_MS);
   tick(now + orderMs(r.order.length));
   expect(r.phase).toBe('clues');
-  while (r.phase === 'clues') endTurn(r, speaker(r), r.turn, now);
-  expect(r.phase).toBe('talk');
+  // Clues never run out on their own: they go round until most players are ready.
+  tick(now + 10 * 60_000);
+  expect(r.phase).toBe('clues');
   for (const p of r.players) setReady(r, p.id, true);
   tick(now + 1);
   expect(r.phase).toBe('vote');
@@ -68,18 +69,16 @@ describe('Bluff', () => {
 
   it('rotates who starts each clue round', () => {
     const r = room(3);
-    r.settings.rounds = 2;
     start(r, 0);
-    expect(totalTurns(r)).toBe(6);
-    const firsts = [speaker(r, 0), speaker(r, 3)];
-    expect(firsts[0]).not.toBe(firsts[1]);
-    // Everyone speaks once per round.
-    expect(new Set([0, 1, 2].map((t) => speaker(r, t))).size).toBe(3);
-    expect(new Set([3, 4, 5].map((t) => speaker(r, t))).size).toBe(3);
+    const firsts = [speaker(r, 0), speaker(r, 3), speaker(r, 6)];
+    expect(new Set(firsts).size).toBe(3);
+    // Everyone speaks once per round, however many rounds it takes.
+    for (const t of [0, 3, 6, 9]) expect(new Set([t, t + 1, t + 2].map((x) => speaker(r, x))).size).toBe(3);
   });
 
-  it('only lets the speaker (or the host) end a turn', () => {
+  it('only lets the speaker (or the host) end a turn in text mode', () => {
     const r = room(3);
+    r.settings.mode = 'text';
     const { tick } = { tick: (t: number) => { for (const p of r.players) p.seen = t; advance(r, t); } };
     start(r, 0);
     tick(INTRO_MS);
@@ -104,23 +103,23 @@ describe('Bluff', () => {
       const r = room(n);
       start(r, 0);
       expect(neededToVote(r)).toBe(needed);
-      r.phase = 'talk';
-      r.at = 0;
+      r.phase = 'clues';
+      r.at = r.turnAt = 0;
       for (let i = 0; i < needed - 1; i++) setReady(r, r.players[i].id, true);
       advance(r, 1);
-      expect(r.phase).toBe('talk');
+      expect(r.phase).toBe('clues');
       setReady(r, r.players[needed - 1].id, true);
       advance(r, 1);
       expect(r.phase).toBe('vote');
     }
   });
 
-  it('lets the host end the discussion early', () => {
+  it('lets the host start the vote early', () => {
     const r = room(3);
     start(r, 0);
-    r.phase = 'talk';
-    expect(() => endTalk(r, 'b', 0)).toThrow();
-    endTalk(r, 'a', 0);
+    r.phase = 'clues';
+    expect(() => callVote(r, 'b', 0)).toThrow();
+    callVote(r, 'a', 0);
     expect(r.phase).toBe('vote');
   });
 
@@ -189,6 +188,7 @@ describe('Bluff', () => {
 
   it('skips the turn of a player who is away', () => {
     const r = room(3);
+    r.settings.mode = 'text';
     start(r, 0);
     r.phase = 'clues';
     r.turn = 0;
@@ -197,6 +197,41 @@ describe('Bluff', () => {
     for (const p of r.players) p.seen = p.id === s ? 0 : AWAY_MS + 1;
     advance(r, AWAY_MS + 1);
     expect(r.turn).toBe(1);
+  });
+
+  it('runs no turns in voice mode: players keep the order out loud', () => {
+    const r = room(3);
+    r.settings.turnMs = 15_000;
+    start(r, 0);
+    r.phase = 'clues';
+    for (const p of r.players) p.seen = 100_000;
+    advance(r, 100_000);
+    expect(r.turn).toBe(0);
+    expect(() => endTurn(r, speaker(r), 0, 0)).toThrow();
+    expect(() => say(r, 'a', 'm1', 'hi', 0)).toThrow();
+  });
+
+  it('text mode: the speaker\'s message is their clue and moves the turn on; others just chat', () => {
+    const r = room(3);
+    r.settings.mode = 'text';
+    start(r, 0);
+    r.phase = 'clues';
+    const first = speaker(r);
+    const other = r.order.find((id) => id !== first)!;
+    say(r, other, 'm1', 'hmm', 0);
+    expect(r.turn).toBe(0);
+    say(r, first, 'm2', '  big   <b>sword</b>\u0000 ', 0);
+    expect(r.turn).toBe(1);
+    expect(r.chat.map((m) => [m.from, m.text, m.clue])).toEqual([[other, 'hmm', false], [first, 'big bsword/b', true]]);
+    say(r, first, 'm2', 'again', 0);
+    expect(r.chat).toHaveLength(2);
+    expect(() => say(r, other, 'm3', '   ', 0)).toThrow();
+    say(r, other, 'm4', 'x'.repeat(200), 0);
+    expect(r.chat.at(-1)!.text).toHaveLength(CHAT_MAX);
+    for (let i = 0; i < 100; i++) say(r, other, 'n' + i, 'hi', 0);
+    expect(r.chat.length).toBeLessThanOrEqual(60);
+    r.phase = 'vote';
+    expect(() => say(r, other, 'm5', 'late', 0)).toThrow();
   });
 
   it('cancels the round with no points when a player leaves', () => {

@@ -28,6 +28,8 @@ interface Pending {
   ready?: { round: number; ready: boolean };
   vote?: { round: number; stage: number; target: string };
   guess?: { round: number; key: string };
+  /** Chat messages (text mode), oldest first. */
+  says?: { round: number; id: string; text: string }[];
 }
 
 export class Client {
@@ -156,7 +158,7 @@ export class Client {
     const s = this.room!;
     this.stats.observe({
       stage: s.phase === 'results' ? 'done' : s.phase === 'lobby' ? 'idle' : 'playing',
-      round: s.round, players: R.playing(s).length, series: s.series, settings: { rounds: s.settings.rounds },
+      round: s.round, players: R.playing(s).length, series: s.series, settings: { mode: s.settings.mode },
     });
     const r = this.room!;
     const now = Date.now();
@@ -238,6 +240,9 @@ export class Client {
         R.vote(r, player, packet.target, packet.stage);
       } else if (packet.type === 'guess') {
         R.guess(r, player, packet.key);
+      } else if (packet.type === 'say') {
+        if (r.chat.some((m) => m.id === packet.id)) return;
+        R.say(r, player, packet.id, packet.text, now);
       } else return;
       R.advance(r, now);
       this.broadcast();
@@ -268,9 +273,14 @@ export class Client {
     const p = this.pending;
     if (p.ack !== undefined && (p.ack !== s.round || me?.ack || s.phase !== 'reveal')) delete p.ack;
     if (p.done && (p.done.round !== s.round || s.phase !== 'clues' || s.turn !== p.done.turn)) delete p.done;
-    if (p.ready && (p.ready.round !== s.round || s.phase !== 'talk' || me?.ready === p.ready.ready)) delete p.ready;
+    if (p.ready && (p.ready.round !== s.round || s.phase !== 'clues' || me?.ready === p.ready.ready)) delete p.ready;
     if (p.vote && (p.vote.round !== s.round || s.phase !== 'vote' || s.stage !== p.vote.stage || me?.voted)) delete p.vote;
     if (p.guess && (p.guess.round !== s.round || s.phase !== 'guess')) delete p.guess;
+    if (p.says) {
+      const open = s.phase === 'clues' || s.phase === 'tiebreak';
+      p.says = p.says.filter((m) => open && m.round === s.round && !s.chat.some((c) => c.id === m.id));
+      if (!p.says.length) delete p.says;
+    }
   }
 
   private render() {
@@ -339,6 +349,7 @@ export class Client {
     if (p.ready) this.links?.send(to, { type: 'ready', ...p.ready });
     if (p.vote) this.links?.send(to, { type: 'vote', ...p.vote });
     if (p.guess) this.links?.send(to, { type: 'guess', ...p.guess });
+    for (const m of p.says ?? []) this.links?.send(to, { type: 'say', ...m });
   }
 
   // ---------- moves ----------
@@ -353,9 +364,12 @@ export class Client {
   }
 
   ack() { this.play((r) => R.acknowledge(r, this.me), (p, r) => (p.ack = r.round)); }
-  done() { this.play((r) => R.endTurn(r, this.me, r.turn, Date.now()), (p, r) => (p.done = { round: r.round, turn: r.turn })); }
   ready(ready: boolean) { this.play((r) => R.setReady(r, this.me, ready), (p, r) => (p.ready = { round: r.round, ready })); }
   vote(target: string) { this.play((r) => R.vote(r, this.me, target, r.stage), (p, r) => (p.vote = { round: r.round, stage: r.stage, target })); }
+  say(text: string) {
+    const id = randomId();
+    this.play((r) => R.say(r, this.me, id, text, Date.now()), (p, r) => (p.says = [...(p.says ?? []), { round: r.round, id, text }].slice(-5)));
+  }
   guess(key: string) { this.play((r) => R.guess(r, this.me, key), (p, r) => (p.guess = { round: r.round, key })); }
 
   /** What I've sent but the host hasn't confirmed, so the screen can show it straight away. */
@@ -365,7 +379,7 @@ export class Client {
   settings(next: Partial<R.Settings>) { this.host(() => R.setSettings(this.room!, next)); }
   begin() { this.host(() => R.start(this.room!, Date.now())); }
   skip() { this.host(() => R.endTurn(this.room!, this.me, this.room!.turn, Date.now())); }
-  endTalk() { this.host(() => R.endTalk(this.room!, this.me, Date.now())); }
+  callVote() { this.host(() => R.callVote(this.room!, this.me, Date.now())); }
   lobby(reset: boolean) { this.host(() => R.toLobby(this.room!, reset)); }
 
   private host(change: () => void) {

@@ -29,7 +29,7 @@ export const GAMES = {
   unmasked: { players: [2, 2], settings: { board: { min: 2, max: 999 } } },
   trace: { players: [2, 5], settings: { board: { min: 2, max: 999 } } },
   lineup: { players: [2, 4], settings: { prompt: LINEUP_WORDS, cards: { min: 6, max: 10 } } },
-  bluff: { players: [3, 6], settings: { rounds: [1, 2, 3] } },
+  bluff: { players: [3, 6], settings: { mode: ['voice', 'text'] } },
   matchup: { players: [1, 1], settings: { size: [8, 16, 32, 64], prompt: [...MATCHUP_PROMPTS, 'custom'] } },
   sold: { players: [2, 6], settings: { prompt: [...SOLD_PROMPTS, 'custom'], timer: [15, 20] } },
 };

@@ -1,6 +1,6 @@
 /**
  * Bluff screens: lobby, intro, the private reveal, turn order, clues,
- * discussion, voting, the vote reveal, the final guess and the results.
+ * voting, the vote reveal, the final guess and the results.
  * Built from the shared kit and motion module (see docs/UI.md); bluff.css
  * holds only the parts no other game has.
  *
@@ -209,8 +209,7 @@ export function bluff(root: HTMLElement): void {
     list.innerHTML = r.players.map((p) => {
       const state = p.away ? 'Offline' : !p.playing ? '' :
         r.phase === 'reveal' ? (p.ack ? 'Ready' : '') :
-        r.phase === 'clues' ? (p.id === speakerId() ? 'Speaking' : '') :
-        r.phase === 'talk' ? (p.ready ? 'Ready' : '') :
+        r.phase === 'clues' ? (r.settings.mode === 'text' && p.id === speakerId() ? 'Speaking' : p.ready ? 'Ready' : '') :
         r.phase === 'vote' ? (p.voted ? 'Voted' : '') : '';
       const done = state === 'Ready' || state === 'Voted';
       const shown = phone.matches ? (done ? icons.check : p.away ? state : '') : state;
@@ -228,7 +227,6 @@ export function bluff(root: HTMLElement): void {
     const now = client.now();
     const limit =
       r.phase === 'clues' && r.settings.turnMs ? [r.turnAt + r.settings.turnMs, r.settings.turnMs] :
-      r.phase === 'talk' && r.settings.talkMs ? [r.at + r.settings.talkMs, r.settings.talkMs] :
       r.phase === 'tiebreak' ? [r.at + R.TIEBREAK_MS, R.TIEBREAK_MS] :
       r.phase === 'guess' ? [r.at + R.GUESS_MS, R.GUESS_MS] : null;
     t.hidden = !limit;
@@ -253,12 +251,12 @@ export function bluff(root: HTMLElement): void {
     const opts = <T,>(values: readonly T[], label: (x: T) => string, current: T) =>
       values.map((x) => ({ value: String(x), label: label(x), selected: x === current }));
     const onOff = (on: boolean) => [{ value: 'on', label: 'On', selected: on }, { value: 'off', label: 'Off', selected: !on }];
+    const modes = [{ value: 'voice', label: 'Voice chat', selected: st.mode === 'voice' }, { value: 'text', label: 'Text chat', selected: st.mode === 'text' }];
     const grid = kit.settingsGrid([
-      kit.selectField('rounds', 'Clue rounds', opts(R.SETTINGS.rounds, String, st.rounds), host, true),
+      kit.selectField('mode', 'Mode', modes, host, true),
       kit.selectField('hint', 'Impostor hint', onOff(st.hint), host, true),
-      kit.selectField('turnMs', 'Turn timer', opts(R.SETTINGS.turnMs, SECONDS, st.turnMs), host, true),
-      kit.selectField('talkMs', 'Discussion', opts(R.SETTINGS.talkMs, SECONDS, st.talkMs), host, true),
-      kit.selectField('guess', 'Final guess', onOff(st.guess), host, true),
+      // The game only runs turns in text mode; in voice mode players keep the order themselves.
+      ...(st.mode === 'text' ? [kit.selectField('turnMs', 'Turn timer', opts(R.SETTINGS.turnMs, SECONDS, st.turnMs), host, true)] : []),
     ]);
     const count = r.players.length;
     const ready = count >= R.MIN_PLAYERS && !r.players.some((p) => p.away);
@@ -296,19 +294,20 @@ export function bluff(root: HTMLElement): void {
         <ol class="bf-order">${shuffled(r.order).map((id) => orderRow(id)).join('')}</ol>
         <p class="bf-starts" hidden>${nameOf(r.order[0])} ${r.order[0] === v!.me ? 'start' : 'starts'}!</p>
         <p class="bf-count" aria-hidden="true"></p></section>`;
-      case 'clues': return `<section class="bf-scene">
-        <p class="bf-title" id="bf-round"></p>
-        <div class="bf-speaker" id="bf-speaker" aria-live="polite"></div>
-        <div class="bf-actions" id="bf-actions"></div>
-        <ol class="bf-chips" id="bf-chips"></ol>
-        ${peekButton()}</section>`;
-      case 'talk': return `<section class="bf-scene">
-        <p class="bf-title">Discussion</p>
-        <h1 class="bf-big">Who’s bluffing?</h1>
-        <p class="hint">Question each other’s clues. Vote when most of you are ready.</p>
+      case 'clues': return r.settings.mode === 'voice' ? `<section class="bf-scene">
+        <p class="bf-title">Clues</p>
+        <h1 class="bf-big">Go in this order</h1>
+        <p class="hint">Give a one-word clue out loud, then the next player goes. Keep going round until most of you are ready to vote.</p>
         <ol class="bf-chips" id="bf-chips"></ol>
         <div class="bf-meter" id="bf-meter" role="status"></div>
+        <div class="bf-actions" id="bf-ready"></div>
+        ${peekButton()}</section>` : `<section class="bf-scene bf-text">
+        <p class="bf-title" id="bf-round"></p>
+        <ol class="bf-chips" id="bf-chips"></ol>
+        ${chatBox()}
         <div class="bf-actions" id="bf-actions"></div>
+        <div class="bf-meter" id="bf-meter" role="status"></div>
+        <div class="bf-actions" id="bf-ready"></div>
         ${peekButton()}</section>`;
       case 'vote': return `<section class="bf-scene">
         <p class="bf-title">${r.stage === 2 ? 'Tie-break vote' : 'Vote'}</p>
@@ -322,6 +321,7 @@ export function bluff(root: HTMLElement): void {
         <p class="bf-title">It’s a tie</p>
         <h1 class="bf-big">${r.candidates.map(nameOf).join(' or ')}?</h1>
         <p class="hint">Talk it over. You’ll vote between them when the timer runs out.</p>
+        ${r.settings.mode === 'text' ? chatBox() : ''}
         ${peekButton()}</section>`;
       case 'tally': return tallyView();
       case 'guess': return guessView();
@@ -363,7 +363,7 @@ export function bluff(root: HTMLElement): void {
     timer();
     if (r.phase === 'reveal') revealWaiting();
     if (r.phase === 'clues') cluesParts();
-    if (r.phase === 'talk') talkParts();
+    if (r.phase === 'tiebreak' && r.settings.mode === 'text') chatParts();
     if (r.phase === 'vote') voteParts();
     if (r.phase === 'guess') guessParts();
   }
@@ -532,29 +532,21 @@ export function bluff(root: HTMLElement): void {
 
   function cluesParts() {
     const r = s();
+    if (r.settings.mode === 'voice') return voiceParts();
     const n = r.order.length;
     const round = Math.floor(r.turn / Math.max(1, n));
     const speaker = speakerId();
     const mine = speaker === v!.me;
-    el('#bf-round')!.textContent = `Clue round ${Math.min(round + 1, r.settings.rounds)} of ${r.settings.rounds}`;
+    el('#bf-round')!.textContent = `Clue round ${round + 1}`;
     // The speaker block changes with a quick slide when the turn moves on.
-    const block = el('#bf-speaker')!;
-    if (block.dataset.turn !== String(r.turn)) {
-      const first = !block.dataset.turn;
-      block.dataset.turn = String(r.turn);
-      const fill = () => {
-        block.innerHTML = mine
-          ? `<p class="bf-big">Your turn</p><p class="hint">Give a one-word clue out loud. Don’t say the name.</p>`
-          : `${avatar(seatOf(speaker))}<p class="bf-big">${esc(seatOf(speaker)?.name ?? '')}</p><p class="hint">is giving a clue</p>`;
-        say(mine ? 'Your turn. Give a one-word clue out loud.' : `${seatOf(speaker)?.name ?? ''} is giving a clue.`);
-      };
-      if (first) fill();
-      else void motion.exit(block, { toward: 'up', duration: 160 }).then(() => { fill(); motion.enter(block, { toward: 'up', duration: 300 }); });
-    }
     const away = seatOf(speaker)?.away;
-    const actions = mine ? `<button class="btn btn-primary" data-do="done">Done ${icons.arrow}</button>` :
-      isHost() && away ? `<button class="btn btn-sm btn-ghost" data-do="skip">Skip ${esc(seatOf(speaker)?.name ?? '')}</button>` : '';
-    setHtml('#bf-actions', actions);
+    setHtml('#bf-actions', isHost() && away && !mine ? `<button class="btn btn-sm btn-ghost" data-do="skip">Skip ${esc(seatOf(speaker)?.name ?? '')}</button>` : '');
+    const block = el('#bf-log')!;
+    if (block.dataset.turn !== String(r.turn)) {
+      block.dataset.turn = String(r.turn);
+      say(mine ? 'Your turn. Type your clue.' : `${seatOf(speaker)?.name ?? ''} is typing a clue.`);
+    }
+    chatParts();
     const order = roundOrder();
     const at = order.indexOf(speaker);
     setHtml('#bf-chips', order.map((id, i) => {
@@ -563,6 +555,52 @@ export function bluff(root: HTMLElement): void {
       const label = i < at ? `${icons.check}` : i === at ? 'Speaking' : i === at + 1 ? 'Next' : '';
       return `<li class="bf-chip ${state}"><span class="bf-chip-num">${i + 1}</span>${avatar(p)}<span class="bf-chip-name">${id === v!.me ? 'You' : esc(p?.name ?? '')}</span><span class="bf-chip-state">${label}</span></li>`;
     }).join(''));
+    readyParts();
+  }
+
+  /** Voice mode: just the speaking order, who's ready, and the ready button. */
+  function voiceParts() {
+    const r = s();
+    setHtml('#bf-chips', r.order.map((id, i) => {
+      const p = seatOf(id);
+      return `<li class="bf-chip ${p?.ready ? 'is-done' : ''}"><span class="bf-chip-num">${i + 1}</span>${avatar(p)}<span class="bf-chip-name">${id === v!.me ? 'You' : esc(p?.name ?? '')}</span><span class="bf-chip-state" aria-label="${p?.ready ? 'Ready to vote' : ''}">${p?.ready ? icons.check : ''}</span></li>`;
+    }).join(''));
+    readyParts(true);
+  }
+
+  // ---------- chat (text mode) ----------
+
+  const chatBox = () => `<div class="bf-chat panel">
+    <div class="bf-log" id="bf-log" role="log" aria-label="Chat"></div>
+    <form class="bf-send" id="bf-form"><input class="field" id="bf-msg" maxlength="${R.CHAT_MAX}" autocomplete="off" enterkeyhint="send" aria-label="Message" />
+    <button class="btn" type="submit" id="bf-send">Send</button></form>
+    <p class="hint" id="bf-turn"></p></div>`;
+
+  function chatParts() {
+    const r = s();
+    const log = el('#bf-log');
+    if (!log) return;
+    const clueTime = r.phase === 'clues';
+    const mine = clueTime && speakerId() === v!.me;
+    const pending = (client.sent.says ?? []).filter((m) => m.round === r.round && !r.chat.some((c) => c.id === m.id));
+    const rows = [...r.chat.map((m) => ({ ...m, waiting: false })), ...pending.map((m) => ({ id: m.id, from: v!.me, text: m.text, clue: false, waiting: true }))];
+    const html = rows.length ? rows.map((m) => `<p class="bf-msg ${m.clue ? 'is-clue' : ''} ${m.waiting ? 'is-waiting' : ''}">
+      <b>${nameOf(m.from)}</b>${m.clue ? '<span class="bf-tag">Clue</span>' : ''}<span>${esc(m.text)}</span></p>`).join('') :
+      '<p class="hint bf-empty">No messages yet.</p>';
+    if (log.dataset.html !== html) {
+      const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+      log.dataset.html = html;
+      log.innerHTML = html;
+      if (atEnd || rows.at(-1)?.from === v!.me) log.scrollTop = log.scrollHeight;
+    }
+    const input = el<HTMLInputElement>('#bf-msg')!;
+    const button = el('#bf-send')!;
+    input.placeholder = mine ? 'Type your clue' : 'Message';
+    button.className = mine ? 'btn btn-primary' : 'btn';
+    button.textContent = mine ? 'Send clue' : 'Send';
+    const speaker = seatOf(speakerId());
+    el('#bf-turn')!.textContent = !clueTime ? 'Talk it over before the vote.' :
+      mine ? 'Your turn: your next message is your clue. Don’t say the name.' : `${speaker?.name ?? ''}’s next message is their clue.`;
   }
 
   /** Replace markup only when it changed, so focus and transitions survive updates. */
@@ -574,22 +612,21 @@ export function bluff(root: HTMLElement): void {
     }
   }
 
-  // ---------- discussion ----------
+  // ---------- ready to vote ----------
 
-  function talkParts() {
+  /** Clues go round until most players are ready to vote. */
+  function readyParts(main = false) {
     const r = s();
     const players = r.players.filter((p) => p.playing);
     const needed = R.neededToVote(r as unknown as R.Room);
     const ready = players.filter((p) => p.ready).length;
-    setHtml('#bf-chips', players.map((p) =>
-      `<li class="bf-chip ${p.ready ? 'is-done' : ''}">${avatar(p)}<span class="bf-chip-name">${p.id === v!.me ? 'You' : esc(p.name)}</span><span class="bf-chip-state">${p.ready ? icons.check : ''}</span></li>`).join(''));
     // The meter: one slot per vote needed, filling as players get ready.
     setHtml('#bf-meter', `<div class="bf-slots" aria-hidden="true">${Array.from({ length: needed }, (_, i) =>
       `<span class="${i < ready ? 'is-on' : ''}"></span>`).join('')}</div>
       <p><b>${Math.min(ready, needed)}</b> of <b>${needed}</b> needed to vote${ready > needed ? ` · ${ready} ready` : ''}</p>`);
     const mine = me().ready;
-    setHtml('#bf-actions', `<button class="btn ${mine ? '' : 'btn-primary'}" data-do="ready" aria-pressed="${mine}">${mine ? 'Not ready' : 'Ready to vote'}</button>` +
-      (isHost() ? '<button class="link" data-do="endTalk">End discussion</button>' : ''));
+    setHtml('#bf-ready', `<button class="btn ${main && !mine ? 'btn-primary' : ''}" data-do="ready" aria-pressed="${mine}">${mine ? 'Not ready' : 'Ready to vote'}</button>` +
+      (isHost() ? '<button class="link" data-do="callVote">Vote now</button>' : ''));
   }
 
   // ---------- voting ----------
@@ -661,7 +698,7 @@ export function bluff(root: HTMLElement): void {
       const caught = r.caught;
       el('.bf-tally')?.classList.add(caught ? 'is-caught' : 'is-wrong');
       show(big, caught ? `${WORDS.Role} is caught!` : 'Wrong person.');
-      show(sub, caught ? (r.settings.guess ? `${nameOf(r.accused)} ${r.accused === v!.me ? 'were' : 'was'} bluffing. One last chance to steal the win…` : `${nameOf(r.accused)} ${r.accused === v!.me ? 'were' : 'was'} bluffing.`)
+      show(sub, caught ? `${nameOf(r.accused)} ${r.accused === v!.me ? 'were' : 'was'} bluffing. One last chance to steal the win…`
         : `${nameOf(r.accused)} ${r.accused === v!.me ? 'were' : 'was'} innocent. ${WORDS.Role} got away.`);
       say(`${big.textContent} ${sub.textContent}`);
     });
@@ -822,8 +859,8 @@ export function bluff(root: HTMLElement): void {
       case 'copy': return void kit.copyInvite(button, `${location.origin}${location.pathname}?game=bluff&join=${s().code}`);
       case 'rules': return dialog(`<h2>How to play</h2>
         <p>Everyone gets the same secret character, except one player: ${WORDS.role}. ${WORDS.Role} only learns the series, if hints are on.</p>
-        <p>Take turns giving a one-word clue out loud, in the order shown. Don’t say the name, and don’t make it too obvious.</p>
-        <p>Then talk it over. When most of you are ready, everyone votes in secret for who they think is bluffing.</p>
+        <p>Take turns giving a one-word clue in the order shown, round after round: out loud in voice chat mode, or typed in the chat in text chat mode. Don’t say the name, and don’t make it too obvious.</p>
+        <p>Talk it over as you go. When most of you are ready to vote, everyone votes in secret for who they think is bluffing.</p>
         <p>If ${WORDS.role} escapes the vote, they win. If they’re caught, they get ${spellDuration(R.GUESS_MS)} to guess the character and steal the win.</p>`);
       case 'close': return el<HTMLDialogElement>('dialog')!.close();
       case 'leave':
@@ -832,10 +869,9 @@ export function bluff(root: HTMLElement): void {
       case 'category': return client.series(value);
       case 'start': return client.begin();
       case 'ack': return client.ack();
-      case 'done': return client.done();
       case 'skip': return client.skip();
       case 'ready': return client.ready(!me().ready);
-      case 'endTalk': return client.endTalk();
+      case 'callVote': return client.callVote();
       case 'pick':
         pick = value;
         return voteParts();
@@ -851,6 +887,17 @@ export function bluff(root: HTMLElement): void {
         return;
     }
   });
+  root.addEventListener('submit', (e) => {
+    const form = e.target as HTMLFormElement;
+    if (form.id !== 'bf-form') return;
+    e.preventDefault();
+    const input = el<HTMLInputElement>('#bf-msg')!;
+    const text = R.cleanChat(input.value);
+    if (!text) return;
+    client.say(text);
+    input.value = '';
+    chatParts();
+  });
   root.addEventListener('input', (e) => {
     const t = e.target as HTMLInputElement;
     if (t.id === 'bf-search') {
@@ -862,11 +909,9 @@ export function bluff(root: HTMLElement): void {
     const t = e.target as HTMLSelectElement;
     if (t.id === 'bf-series') { series = t.value; return guessParts(); }
     const on = t.value === 'on';
-    if (t.id === 'rounds') client.settings({ rounds: Number(t.value) });
+    if (t.id === 'mode') client.settings({ mode: t.value === 'text' ? 'text' : 'voice' });
     if (t.id === 'turnMs') client.settings({ turnMs: Number(t.value) });
-    if (t.id === 'talkMs') client.settings({ talkMs: Number(t.value) });
     if (t.id === 'hint') client.settings({ hint: on });
-    if (t.id === 'guess') client.settings({ guess: on });
   });
   let resizeFrame = 0;
   addEventListener('resize', () => {

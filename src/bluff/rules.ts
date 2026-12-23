@@ -3,7 +3,10 @@
  * and sends everyone the public part (see protocol.ts) plus their own role.
  *
  * A round: everyone but one player (the Bluffer) learns a secret character.
- * Players give one clue each out loud, in a random order, discuss, then vote.
+ * Players give clues in a random order, round after round, until most of them
+ * are ready to vote. In voice mode they talk on their own call and the game only
+ * shows the order; in text mode each player types their clue into the chat on
+ * their turn, and anyone can chat in between.
  * If the Bluffer escapes the vote they win; if they're caught they get one
  * guess at the character to steal the win.
  */
@@ -40,29 +43,39 @@ export const TALLY_VERDICT_MS = 2_200;
 export const GUESS_MS = 45_000;
 
 export const SETTINGS = {
-  rounds: [1, 2, 3],
+  mode: ['voice', 'text'],
   turnMs: [0, 15_000, 30_000, 60_000],
-  talkMs: [0, 30_000, 60_000, 90_000],
 } as const;
 
-export interface Settings {
-  /** Clue rounds: everyone gives this many clues. */
-  rounds: number;
-  /** The Bluffer learns the character's series. */
-  hint: boolean;
-  /** Per-turn time limit (0 = none). */
-  turnMs: number;
-  /** Discussion time limit (0 = none). */
-  talkMs: number;
-  /** A caught Bluffer gets one guess at the character. */
-  guess: boolean;
+export type Mode = (typeof SETTINGS.mode)[number];
+
+/** Chat (text mode only): message length and how many are kept. */
+export const CHAT_MAX = 80;
+export const CHAT_KEEP = 60;
+
+export interface Message {
+  /** Picked by the sender, so a resent message is only added once. */
+  id: string;
+  from: string;
+  text: string;
+  /** Typed by the speaker on their turn. */
+  clue: boolean;
 }
 
-export const DEFAULTS: Settings = { rounds: 1, hint: true, turnMs: 0, talkMs: 60_000, guess: true };
+export interface Settings {
+  /** Voice: clues out loud, no turns in the game. Text: clues typed in the chat, in turn. */
+  mode: Mode;
+  /** The Bluffer learns the character's series. */
+  hint: boolean;
+  /** Per-turn time limit in text mode (0 = none). */
+  turnMs: number;
+}
+
+export const DEFAULTS: Settings = { mode: 'voice', hint: true, turnMs: 0 };
 
 export const POINTS = { win: 1, escape: 2, steal: 2 } as const;
 
-export type Phase = 'lobby' | 'intro' | 'reveal' | 'order' | 'clues' | 'talk' | 'vote' | 'tiebreak' | 'tally' | 'guess' | 'results';
+export type Phase = 'lobby' | 'intro' | 'reveal' | 'order' | 'clues' | 'vote' | 'tiebreak' | 'tally' | 'guess' | 'results';
 /** How the round ended. */
 export type Outcome = '' | 'caught' | 'escaped' | 'stole' | 'missed' | 'tied';
 
@@ -75,7 +88,7 @@ export interface Player {
   playing: boolean;
   /** Pressed "Got it" after their reveal. */
   ack: boolean;
-  /** Ready to vote. */
+  /** Ready to vote (can change any time during the clues). */
   ready: boolean;
   /** Who they voted for (host only until the tally). */
   vote: string;
@@ -112,6 +125,8 @@ export interface Room {
   lastBluffer: string;
   lastFirst: string;
   notice: string;
+  /** This round's chat (text mode). */
+  chat: Message[];
 }
 
 export class RuleError extends Error {}
@@ -123,7 +138,7 @@ export function create(code: string, id: string, name: string, now: number): Roo
   return {
     code, phase: 'lobby', players: [seat(id, name, now)], series: [categories[0].id], settings: { ...DEFAULTS },
     round: 0, at: now, order: [], turn: 0, turnAt: 0, stage: 1, candidates: [], votes: {}, accused: '',
-    secret: '', bluffer: '', guessed: '', outcome: '', used: [], lastBluffer: '', lastFirst: '', notice: '',
+    secret: '', bluffer: '', guessed: '', outcome: '', used: [], lastBluffer: '', lastFirst: '', notice: '', chat: [],
   };
 }
 
@@ -136,8 +151,6 @@ export const playing = (r: Room) => r.players.filter((p) => p.playing);
 const present = (r: Room, now: number) => playing(r).filter((p) => !away(p, now));
 /** Ready-to-vote players needed to start the vote: a majority of those in the round. */
 export const neededToVote = (r: Room) => Math.floor(playing(r).length / 2) + 1;
-/** Total clue turns this round. */
-export const totalTurns = (r: Room) => r.order.length * r.settings.rounds;
 /** Who speaks on turn `t`: each clue round starts one seat further along. */
 export function speaker(r: Room, t = r.turn): string {
   const n = r.order.length;
@@ -186,9 +199,9 @@ export function toggleSeries(r: Room, id: string): void {
 export function setSettings(r: Room, next: Partial<Settings>): void {
   check(r.phase === 'lobby');
   const s = { ...r.settings, ...next };
-  check((SETTINGS.rounds as readonly number[]).includes(s.rounds) && (SETTINGS.turnMs as readonly number[]).includes(s.turnMs) &&
-    (SETTINGS.talkMs as readonly number[]).includes(s.talkMs) && typeof s.hint === 'boolean' && typeof s.guess === 'boolean');
-  r.settings = s;
+  check((SETTINGS.mode as readonly string[]).includes(s.mode) && (SETTINGS.turnMs as readonly number[]).includes(s.turnMs) &&
+    typeof s.hint === 'boolean');
+  r.settings = { mode: s.mode, hint: s.hint, turnMs: s.turnMs };
 }
 
 /** Back to the lobby. `reset` also clears points (End game). */
@@ -201,6 +214,7 @@ export function toLobby(r: Room, reset: boolean): void {
   r.votes = {};
   r.accused = r.secret = r.bluffer = r.guessed = r.outcome = '';
   r.notice = '';
+  r.chat = [];
   for (const p of r.players) Object.assign(p, { playing: false, ack: false, ready: false, vote: '' }, reset ? { points: 0 } : {});
 }
 
@@ -256,31 +270,47 @@ export function acknowledge(r: Room, id: string): void {
   p.ack = true;
 }
 
-/** The speaker finished their clue. The host can also skip a turn (e.g. for someone away). */
+/** Text mode: the host skips the speaker's turn (e.g. someone away). */
 export function endTurn(r: Room, by: string, turn: number, now: number): void {
-  check(r.phase === 'clues' && turn === r.turn);
+  check(r.settings.mode === 'text' && r.phase === 'clues' && turn === r.turn);
   check(by === speaker(r) || by === r.players[0].id, 'It isn’t your turn.');
   nextTurn(r, now);
 }
 
+/** Clue turns have no end: they go round until enough players are ready to vote. */
 function nextTurn(r: Room, now: number) {
   r.turn++;
   r.turnAt = now;
-  if (r.turn >= totalTurns(r)) {
-    r.phase = 'talk';
-    r.at = now;
-  }
+}
+
+/** Plain, visible text for the chat: no control or invisible characters, no tags. */
+export const cleanChat = (text: string) => text.replace(/[\p{Cc}\p{Cf}\p{Co}\p{Cn}<>]/gu, '').replace(/\s+/g, ' ').trim().slice(0, CHAT_MAX);
+
+/**
+ * Text mode: a chat message. On their turn, the speaker's message is their clue
+ * and the turn moves on; anyone else's is just chat.
+ */
+export function say(r: Room, from: string, id: string, text: string, now: number): void {
+  const p = r.players.find((x) => x.id === from);
+  check(p && p.playing && r.settings.mode === 'text' && (r.phase === 'clues' || r.phase === 'tiebreak'));
+  if (r.chat.some((m) => m.id === id)) return;
+  const clean = cleanChat(text);
+  check(clean, 'Type a message first.');
+  const clue = r.phase === 'clues' && from === speaker(r);
+  r.chat.push({ id, from, text: clean, clue });
+  if (r.chat.length > CHAT_KEEP) r.chat.splice(0, r.chat.length - CHAT_KEEP);
+  if (clue) nextTurn(r, now);
 }
 
 export function setReady(r: Room, id: string, ready: boolean): void {
   const p = r.players.find((x) => x.id === id);
-  check(p && p.playing && r.phase === 'talk');
+  check(p && p.playing && r.phase === 'clues');
   p.ready = ready;
 }
 
-/** The host ends the discussion early. */
-export function endTalk(r: Room, by: string, now: number): void {
-  check(r.phase === 'talk' && by === r.players[0].id);
+/** The host starts the vote without waiting for everyone to be ready. */
+export function callVote(r: Room, by: string, now: number): void {
+  check(r.phase === 'clues' && by === r.players[0].id);
   openVote(r, now);
 }
 
@@ -361,18 +391,17 @@ export function advance(r: Room, now: number): boolean {
       r.turnAt = now;
       return true;
     case 'clues': {
+      if (playing(r).filter((p) => p.ready).length >= neededToVote(r)) {
+        openVote(r, now);
+        return true;
+      }
+      // Voice mode has no turns in the game: players keep their own order out loud.
+      if (r.settings.mode === 'voice') return false;
       const timedOut = r.settings.turnMs > 0 && now >= r.turnAt + r.settings.turnMs;
       // Someone who's away can't take their turn: move past them after the away delay.
       const gone = r.players.find((p) => p.id === speaker(r));
       if (!timedOut && !(gone && away(gone, now) && now >= r.turnAt + AWAY_MS)) return false;
       nextTurn(r, now);
-      return true;
-    }
-    case 'talk': {
-      const ready = playing(r).filter((p) => p.ready).length;
-      const timedOut = r.settings.talkMs > 0 && now >= r.at + r.settings.talkMs;
-      if (ready < neededToVote(r) && !timedOut) return false;
-      openVote(r, now);
       return true;
     }
     case 'vote':
@@ -390,11 +419,12 @@ export function advance(r: Room, now: number): boolean {
         } else finish(r, 'tied');
         return true;
       }
+      // A caught Bluffer always gets one guess at the character to steal the win.
       if (!caught(r)) finish(r, 'escaped');
-      else if (r.settings.guess) {
+      else {
         r.phase = 'guess';
         r.at = now;
-      } else finish(r, 'caught');
+      }
       return true;
     case 'tiebreak':
       if (now < r.at + TIEBREAK_MS) return false;

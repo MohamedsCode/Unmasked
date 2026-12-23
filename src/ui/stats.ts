@@ -23,7 +23,7 @@ const RANGES = [7, 30, 90];
 /** Days fetched: the longest range, plus one so a local "today" never falls outside the UTC days. */
 const FETCH_DAYS = 91;
 const PAGE = 25;
-const SETTING_NAMES: Record<string, string> = { board: 'Board size', cards: 'Cards', rounds: 'Clue rounds', size: 'Size', prompt: 'Prompt', timer: 'Bid timer' };
+const SETTING_NAMES: Record<string, string> = { board: 'Board size', cards: 'Cards', rounds: 'Clue rounds', mode: 'Mode', size: 'Size', prompt: 'Prompt', timer: 'Bid timer' };
 
 const title = (g: string) => g[0].toUpperCase() + g.slice(1);
 const fmt = (n: number) => n.toLocaleString('en-US');

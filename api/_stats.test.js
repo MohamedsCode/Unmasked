@@ -1,8 +1,8 @@
+import { SETTINGS as BLUFF } from '../src/bluff/rules';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { categories } from '../src/categories/catalog';
 import { prompts as lineupPrompts } from '../src/lineup/prompts';
 import { prompts as matchupPrompts } from '../src/matchup/prompts';
-import { SETTINGS as BLUFF } from '../src/bluff/rules';
 import { MAX_CARDS, MIN_CARDS } from '../src/lineup/rules';
 import { PROMPTS as SOLD } from '../src/sold/prompts';
 import { BID_TIMES, MAX_PLAYERS as SOLD_MAX, MIN_PLAYERS as SOLD_MIN } from '../src/sold/rules';
@@ -19,7 +19,7 @@ describe('stat lists match the games', () => {
     expect(SERIES).toEqual(categories.map((c) => c.id).sort());
     expect(LINEUP_WORDS).toEqual(lineupPrompts.map((p) => p.word));
     expect(MATCHUP_PROMPTS).toEqual([...matchupPrompts]);
-    expect(GAMES.bluff.settings.rounds).toEqual([...BLUFF.rounds]);
+    expect(GAMES.bluff.settings.mode).toEqual([...BLUFF.mode]);
     expect(SOLD_PROMPTS).toEqual([...SOLD]);
     expect(GAMES.sold.settings.timer).toEqual(BID_TIMES.map((ms) => ms / 1000));
     expect(GAMES.sold.players).toEqual([SOLD_MIN, SOLD_MAX]);
@@ -68,8 +68,8 @@ describe('parseReport', () => {
     expect(parseReport({ ...good, game: 'unmasked', players: 2, settings: { board: 50 } })).not.toBeNull();
     expect(parseReport({ ...good, game: 'trace', players: 5, settings: { board: 48 } })).not.toBeNull();
     expect(parseReport({ ...good, game: 'lineup', players: 4, settings: { prompt: 'Aura', cards: 8 } })).not.toBeNull();
-    expect(parseReport({ ...good, game: 'bluff', players: 6, settings: { rounds: 2 } })).not.toBeNull();
-    expect(parseReport({ ...good, game: 'bluff', players: 7, settings: { rounds: 2 } })).toBeNull();
+    expect(parseReport({ ...good, game: 'bluff', players: 6, settings: { mode: 'text' } })).not.toBeNull();
+    expect(parseReport({ ...good, game: 'bluff', players: 7, settings: { mode: 'text' } })).toBeNull();
   });
 });
 

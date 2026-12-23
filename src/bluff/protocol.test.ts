@@ -14,7 +14,7 @@ function round(): Room {
 describe('Bluff protocol', () => {
   it('keeps the secret, the Bluffer and the votes out of the public state until the results', () => {
     const r = round();
-    for (const phase of ['intro', 'reveal', 'order', 'clues', 'talk', 'vote'] as const) {
+    for (const phase of ['intro', 'reveal', 'order', 'clues', 'vote'] as const) {
       r.phase = phase;
       const s = snapshot(r, 0);
       expect(s.secret).toBe('');

@@ -7,7 +7,7 @@
 import { z } from 'zod';
 import { categories, lookupCharacter } from '../categories';
 import { playerName } from '../game/name';
-import { AWAY_MS, MAX_PLAYERS, SETTINGS, type Room } from './rules';
+import { AWAY_MS, CHAT_KEEP, CHAT_MAX, cleanChat, MAX_PLAYERS, SETTINGS, type Room } from './rules';
 
 const id = z.uuidv4();
 const key = z.string().max(180).refine((k) => !!lookupCharacter(k));
@@ -20,15 +20,17 @@ const seat = z.strictObject({
   id, name: playerName, points: counter, playing: z.boolean(), away: z.boolean(),
   ack: z.boolean(), ready: z.boolean(), voted: z.boolean(),
 });
+const chatText = z.string().min(1).max(CHAT_MAX).refine((t) => cleanChat(t) === t);
+const message = z.strictObject({ id, from: id, text: chatText, clue: z.boolean() });
 const settings = z.strictObject({
-  rounds: oneOf(SETTINGS.rounds), hint: z.boolean(), turnMs: oneOf(SETTINGS.turnMs), talkMs: oneOf(SETTINGS.talkMs), guess: z.boolean(),
+  mode: z.enum(SETTINGS.mode), hint: z.boolean(), turnMs: oneOf(SETTINGS.turnMs),
 });
-const phase = z.enum(['lobby', 'intro', 'reveal', 'order', 'clues', 'talk', 'vote', 'tiebreak', 'tally', 'guess', 'results']);
+const phase = z.enum(['lobby', 'intro', 'reveal', 'order', 'clues', 'vote', 'tiebreak', 'tally', 'guess', 'results']);
 const state = z.strictObject({
   code: z.string().regex(/^[A-Z]{4}$/), phase, players: z.array(seat).min(1).max(MAX_PLAYERS),
   series: z.array(seriesId).min(1).max(categories.length), settings, round: counter, at: time,
   order: z.array(id).max(MAX_PLAYERS), turn: counter, turnAt: time, stage: z.int().min(1).max(2),
-  candidates: z.array(id).max(MAX_PLAYERS), notice: z.string().max(120),
+  candidates: z.array(id).max(MAX_PLAYERS), notice: z.string().max(120), chat: z.array(message).max(CHAT_KEEP),
   // From the tally on: the votes, who was accused and whether they were the Bluffer.
   votes: z.record(id, id), accused: z.union([id, z.literal('')]), caught: z.boolean(),
   // At the results: everything.
@@ -59,6 +61,7 @@ export const wire = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('ready'), round: counter, ready: z.boolean() }),
   z.strictObject({ type: z.literal('vote'), round: counter, stage: z.int().min(1).max(2), target: id }),
   z.strictObject({ type: z.literal('guess'), round: counter, key }),
+  z.strictObject({ type: z.literal('say'), round: counter, id, text: z.string().max(CHAT_MAX * 2) }),
 ]);
 export type Packet = z.infer<typeof wire>;
 
@@ -73,7 +76,7 @@ export function snapshot(r: Room, now: number): Snapshot {
   const over = r.phase === 'results';
   return {
     code: r.code, phase: r.phase, series: r.series, settings: r.settings, round: r.round, at: r.at, order: r.order,
-    turn: r.turn, turnAt: r.turnAt, stage: r.stage, candidates: r.candidates, notice: r.notice,
+    turn: r.turn, turnAt: r.turnAt, stage: r.stage, candidates: r.candidates, notice: r.notice, chat: r.chat,
     votes: tallied ? r.votes : {}, accused: tallied ? r.accused : '', caught: tallied && !!r.accused && r.accused === r.bluffer,
     secret: over ? r.secret : '', bluffer: over ? r.bluffer : '', guessed: over ? r.guessed : '', outcome: over ? r.outcome : '',
     now,
@@ -88,7 +91,7 @@ export function snapshot(r: Room, now: number): Snapshot {
 export function restore(s: Snapshot, now: number, mine?: Role): Room {
   return {
     code: s.code, phase: s.phase, series: s.series, settings: s.settings, round: s.round, at: s.at, order: s.order,
-    turn: s.turn, turnAt: s.turnAt, stage: s.stage, candidates: s.candidates, notice: s.notice,
+    turn: s.turn, turnAt: s.turnAt, stage: s.stage, candidates: s.candidates, notice: s.notice, chat: s.chat,
     votes: s.votes, accused: s.accused, secret: s.secret || (mine && !mine.bluffer ? mine.secret : ''),
     bluffer: s.bluffer, guessed: s.guessed, outcome: s.outcome, used: [], lastBluffer: '', lastFirst: '',
     players: s.players.map((p) => ({
